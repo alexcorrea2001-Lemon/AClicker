@@ -30,7 +30,7 @@ for package in sorted((packages[i] for i in included), key=lambda p: p["name"]):
     name = f"{package['name']} {package['version']} ({package['license']})"
     files = [
         f for f in sorted(folder.rglob("*"))
-        if f.is_file() and re.match(r"(licen[cs]e|copying|notice|ofl|ufl)", f.name, re.I)
+        if f.is_file() and re.search(r"licen[cs]e|^copying|^notice|^ofl|^ufl|^hack-regular\.txt", f.name, re.I)
         and f.suffix.lower() not in {".rs", ".html", ".py"}
     ]
     if not files:
