@@ -10,6 +10,7 @@ public static class Win {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern bool SystemParametersInfoW(uint a, uint b, IntPtr c, uint d);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte s, uint f, UIntPtr e);
@@ -18,6 +19,8 @@ public static class Win {
 }
 "@
 [Win]::SetProcessDPIAware() | Out-Null
+# Windows Server trae las animaciones desactivadas (SPI_SETCLIENTAREAANIMATION).
+if ($env:CI) { [Win]::SystemParametersInfoW(0x1043, 0, [IntPtr]1, 0) | Out-Null }
 
 $carpeta = Join-Path ([IO.Path]::GetTempPath()) "aclicker-medida"
 New-Item -ItemType Directory -Force $carpeta, $Salida | Out-Null
