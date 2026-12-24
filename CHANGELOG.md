@@ -4,16 +4,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 
 ## [Sin publicar]
 
+## [0.1.3] - 2026-12-24
+
+Primera versión publicada. Es preliminar: funciona, pero todavía se ha probado en pocos equipos.
+
 ### Añadido
 
-- Base del proyecto, licencia GPL-3.0 y compilación automática en Windows.
-- Clics izquierdo, derecho y central, con intervalo fijo, CPS o intervalo aleatorio.
+- Clic izquierdo, derecho y central.
+- Velocidad por intervalo en segundos, por clics por segundo o aleatoria entre dos valores.
 - Repetición sin límite, por tiempo o por cantidad.
-- Posición actual del cursor o punto fijo.
-- Atajos globales configurables y parada de emergencia.
+- Clic donde esté el cursor o en un punto fijo.
+- Atajos globales configurables: F6 inicia y detiene, F8 es la parada de emergencia.
 - Ventana en español e inglés, con tema claro y oscuro.
 - Preferencias en la carpeta del usuario o, si se elige, junto al programa.
-- Intervalos en segundos, con decimales.
-- Logotipo e icono de la aplicación.
 - Manual, preguntas frecuentes e instrucciones de compilación.
-- Ventana nueva a partir del logotipo: los anillos son el botón de iniciar y muestran el avance.
+
+[Sin publicar]: https://github.com/alexcorrea2001-Lemon/AClicker/compare/v0.1.3...main
+[0.1.3]: https://github.com/alexcorrea2001-Lemon/AClicker/releases/tag/v0.1.3

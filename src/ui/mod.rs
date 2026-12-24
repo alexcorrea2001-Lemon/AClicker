@@ -162,10 +162,11 @@ impl App {
                 return widgets::note(ui, text);
             }
         }
-        let stats = self.controller.stats();
-        if self.view == View::Settings || stats.running {
+        // En marcha o eligiendo el punto, avisar de lo que falta solo confundiría.
+        if self.view == View::Settings || !editable {
             return;
         }
+        let stats = self.controller.stats();
         if let Some(error) = run_panel::start_problem(&self.controller, &self.config) {
             widgets::note(ui, t.start_error(error));
         } else if let Some(End::Failed(failure)) = stats.end {

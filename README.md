@@ -4,7 +4,8 @@
 
 Autoclicker ligero y portable para Windows 10 y 11. Un solo archivo, sin instalación y sin conexión a Internet.
 
-> **Primera versión en pruebas.** Todavía no hay una versión publicada para descargar.
+> **Versión preliminar.** Funciona, pero todavía se ha probado en pocos equipos. Si algo falla, abre una
+> [incidencia](https://github.com/alexcorrea2001-Lemon/AClicker/issues).
 
 ![Ventana principal de AClicker](assets/screenshots/principal-claro.png)
 
@@ -33,7 +34,9 @@ Windows 10 u 11 de 64 bits. No necesita permisos de administrador.
 
 ## Descarga
 
-Las versiones se publicarán en [Releases](https://github.com/alexcorrea2001-Lemon/AClicker/releases).
+Descarga `AClicker.exe` desde [Releases](https://github.com/alexcorrea2001-Lemon/AClicker/releases). Windows puede avisar
+de que no reconoce el programa, porque no tiene un certificado de pago; en las
+[preguntas frecuentes](docs/FAQ.md) se explica cómo comprobar la descarga.
 
 ## Uso
 
@@ -55,4 +58,5 @@ Pendiente para próximas versiones: bandeja del sistema, inicio con Windows y av
 ## Licencia
 
 [GNU General Public License v3.0](LICENSE). Incluye una copia modificada de
-[egui_software_backend](vendor/egui_software_backend/CAMBIOS.md), con licencia MIT o Apache-2.0.
+[egui_software_backend](vendor/egui_software_backend/CAMBIOS.md), con licencia MIT o Apache-2.0. Las licencias
+de las demás bibliotecas están en [LICENCIAS-TERCEROS.txt](LICENCIAS-TERCEROS.txt).
