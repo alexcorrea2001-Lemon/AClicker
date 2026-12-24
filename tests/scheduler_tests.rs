@@ -108,7 +108,10 @@ fn random_intervals_stay_in_range_and_cover_it() {
         let i = (g.as_micros() as usize - 20_000) / 1_000;
         bins[i.min(9)] += 1;
     }
-    assert!(bins.iter().all(|&b| (1_700..=2_300).contains(&b)), "{bins:?}");
+    assert!(
+        bins.iter().all(|&b| (1_700..=2_300).contains(&b)),
+        "{bins:?}"
+    );
 }
 
 #[test]
@@ -129,10 +132,7 @@ fn half_cps_is_two_seconds() {
     let mut c = Config::default();
     c.speed.mode = SpeedMode::Cps;
     c.speed.cps = 0.5;
-    assert_eq!(
-        Plan::from_config(&c).unwrap().pace,
-        Pace::Fixed(ms(2_000))
-    );
+    assert_eq!(Plan::from_config(&c).unwrap().pace, Pace::Fixed(ms(2_000)));
 }
 
 #[test]

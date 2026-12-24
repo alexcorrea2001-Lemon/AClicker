@@ -100,7 +100,11 @@ fn count_run_finishes_alone_and_keeps_stats() {
     assert_eq!(fake.clicks.load(SeqCst), 25);
     assert_eq!(first.end, Some(End::Finished));
     sleep(ms(20));
-    assert_eq!(engine.stats().elapsed, first.elapsed, "el tiempo se congela");
+    assert_eq!(
+        engine.stats().elapsed,
+        first.elapsed,
+        "el tiempo se congela"
+    );
     wait_for(ms(1_000), || changes.load(SeqCst) == 2);
 
     // El siguiente inicio empieza de cero.

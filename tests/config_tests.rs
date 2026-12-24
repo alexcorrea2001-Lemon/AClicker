@@ -140,7 +140,16 @@ fn hotkeys_are_read_and_written() {
         assert_eq!(hotkey(text).to_string(), text);
     }
     assert_eq!(hotkey("ctrl + f6"), hotkey("Ctrl+F6"));
-    for bad in ["", "F0", "F25", "Ctrl", "Ctrl+", "Ñ", "F6+F7", "Ctrl+Ctrl+K"] {
+    for bad in [
+        "",
+        "F0",
+        "F25",
+        "Ctrl",
+        "Ctrl+",
+        "Ñ",
+        "F6+F7",
+        "Ctrl+Ctrl+K",
+    ] {
         assert!(bad.parse::<Hotkey>().is_err(), "{bad}");
     }
 }
