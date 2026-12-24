@@ -1,13 +1,13 @@
 //! Pequeñas consultas a Windows que no son ratón ni teclado.
 
 use std::path::PathBuf;
-use std::ptr::null;
+use std::ptr::{null, null_mut};
 
 use windows_sys::Win32::Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE};
 use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
 use windows_sys::Win32::System::Threading::CreateMutexW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, IsIconic, SW_RESTORE, SetForegroundWindow, ShowWindow,
+    FindWindowW, IsIconic, MB_ICONERROR, MessageBoxW, SW_RESTORE, SetForegroundWindow, ShowWindow,
 };
 
 /// Título de la ventana. Sirve también para encontrarla desde una segunda copia.
@@ -67,6 +67,12 @@ pub fn show_existing_window() {
     }
 }
 
-pub(crate) fn wide(text: &str) -> Vec<u16> {
+fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain([0]).collect()
+}
+
+pub fn show_error(message: &str) {
+    let (text, title) = (wide(message), wide(TITLE));
+    // SAFETY: los textos terminan en cero y viven durante la llamada.
+    unsafe { MessageBoxW(null_mut(), text.as_ptr(), title.as_ptr(), MB_ICONERROR) };
 }

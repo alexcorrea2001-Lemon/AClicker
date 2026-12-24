@@ -1,7 +1,5 @@
 //! Envío de clics.
 
-use std::ptr::null_mut;
-
 use windows_sys::Win32::Foundation::POINT;
 use windows_sys::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONULL, MonitorFromPoint};
 use windows_sys::Win32::System::Threading::GetCurrentProcessId;
@@ -63,7 +61,7 @@ fn is_own_window((x, y): (i32, i32)) -> bool {
     // SAFETY: `process` es válido durante la llamada; una ventana nula deja el valor en 0.
     unsafe {
         let window = WindowFromPoint(POINT { x, y });
-        if window != null_mut() {
+        if !window.is_null() {
             GetWindowThreadProcessId(window, &mut process);
         }
         process == GetCurrentProcessId()

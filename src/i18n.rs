@@ -1,0 +1,310 @@
+//! Textos de la ventana. Al ser campos de una estructura, no puede faltar ninguno en un idioma.
+
+use crate::clicker::engine::Failure;
+use crate::config::{ConfigError, HotkeyError, Language};
+use crate::controller::StartError;
+
+pub struct Texts {
+    pub decimal_comma: bool,
+
+    pub stopped: &'static str,
+    pub running: &'static str,
+    pub finished: &'static str,
+    pub start: &'static str,
+    pub stop: &'static str,
+
+    pub click: &'static str,
+    pub left: &'static str,
+    pub right: &'static str,
+    pub middle: &'static str,
+
+    pub speed: &'static str,
+    pub interval: &'static str,
+    pub cps: &'static str,
+    pub random: &'static str,
+    pub every: &'static str,
+    pub clicks_per_second: &'static str,
+    pub between: &'static str,
+    pub and: &'static str,
+
+    pub repeat: &'static str,
+    pub infinite: &'static str,
+    pub for_time: &'static str,
+    pub for_count: &'static str,
+    pub clicks_unit: &'static str,
+
+    pub position: &'static str,
+    pub cursor: &'static str,
+    pub fixed: &'static str,
+    pub pick: &'static str,
+    pub picking: &'static str,
+    pub not_picked: &'static str,
+
+    pub clicks: &'static str,
+    pub time: &'static str,
+    pub real_speed: &'static str,
+    pub emergency: &'static str,
+
+    pub settings: &'static str,
+    pub back: &'static str,
+    pub theme: &'static str,
+    pub system: &'static str,
+    pub light: &'static str,
+    pub dark: &'static str,
+    pub language: &'static str,
+    pub hotkeys: &'static str,
+    pub toggle_hotkey: &'static str,
+    pub emergency_hotkey: &'static str,
+    pub change: &'static str,
+    pub cancel: &'static str,
+    pub press_key: &'static str,
+    pub hotkey_in_use: &'static str,
+    pub config_file: &'static str,
+    pub beside_exe: &'static str,
+    pub in_user_dir: &'static str,
+
+    pub damaged: &'static str,
+    pub not_saved: &'static str,
+    pub accept: &'static str,
+
+    pub blocked: &'static str,
+    pub off_screen: &'static str,
+    pub no_emergency: &'static str,
+    pub bad_interval: &'static str,
+    pub bad_cps: &'static str,
+    pub bad_order: &'static str,
+    pub bad_duration: &'static str,
+    pub bad_count: &'static str,
+    pub no_point: &'static str,
+    pub same_hotkey: &'static str,
+    pub needs_modifier: &'static str,
+    pub reserved: &'static str,
+    pub unknown_key: &'static str,
+}
+
+pub static ES: Texts = Texts {
+    decimal_comma: true,
+
+    stopped: "Detenido",
+    running: "En marcha",
+    finished: "Terminado",
+    start: "Iniciar",
+    stop: "Detener",
+
+    click: "Clic",
+    left: "Izquierdo",
+    right: "Derecho",
+    middle: "Central",
+
+    speed: "Velocidad",
+    interval: "Intervalo",
+    cps: "CPS",
+    random: "Aleatoria",
+    every: "Un clic cada",
+    clicks_per_second: "clics por segundo",
+    between: "Entre",
+    and: "y",
+
+    repeat: "Repetir",
+    infinite: "Sin límite",
+    for_time: "Tiempo",
+    for_count: "Cantidad",
+    clicks_unit: "clics",
+
+    position: "Posición",
+    cursor: "Donde esté el cursor",
+    fixed: "Punto fijo",
+    pick: "Elegir",
+    picking: "Coloca el cursor en el punto…",
+    not_picked: "Sin elegir",
+
+    clicks: "Clics",
+    time: "Tiempo",
+    real_speed: "Velocidad real",
+    emergency: "Parada de emergencia",
+
+    settings: "Ajustes",
+    back: "Volver",
+    theme: "Tema",
+    system: "Del sistema",
+    light: "Claro",
+    dark: "Oscuro",
+    language: "Idioma",
+    hotkeys: "Atajos",
+    toggle_hotkey: "Iniciar y detener",
+    emergency_hotkey: "Parada de emergencia",
+    change: "Cambiar",
+    cancel: "Cancelar",
+    press_key: "Pulsa una tecla…",
+    hotkey_in_use: "Otro programa ya usa este atajo. Elige otro.",
+    config_file: "Configuración",
+    beside_exe: "Portable: se guarda junto al programa.",
+    in_user_dir: "Se guarda en tu carpeta de usuario, porque junto al programa no se puede escribir.",
+
+    damaged: "El archivo de configuración estaba dañado. Se han puesto los valores iniciales y se ha guardado una copia (aclicker.toml.bak).",
+    not_saved: "No se ha podido guardar la configuración.",
+    accept: "Entendido",
+
+    blocked: "Se ha detenido: Windows no permite hacer clic ahora (pantalla bloqueada o aviso de administrador).",
+    off_screen: "El punto fijo está fuera de los monitores conectados. Elige otro.",
+    no_emergency: "Otro programa ya usa el atajo de emergencia. Elige otro en Ajustes para poder iniciar.",
+    bad_interval: "El intervalo debe estar entre 1 ms y 24 horas.",
+    bad_cps: "La velocidad debe estar entre 0,01 y 1000 clics por segundo.",
+    bad_order: "El mínimo no puede ser mayor que el máximo.",
+    bad_duration: "Indica al menos 1 segundo.",
+    bad_count: "Indica al menos 1 clic.",
+    no_point: "Pulsa Elegir para indicar dónde hacer clic.",
+    same_hotkey: "Los dos atajos no pueden ser iguales.",
+    needs_modifier: "Las letras y los números necesitan Ctrl o Alt.",
+    reserved: "Windows se reserva esa combinación.",
+    unknown_key: "Usa F1 a F24, o una letra o un número con Ctrl o Alt.",
+};
+
+pub static EN: Texts = Texts {
+    decimal_comma: false,
+
+    stopped: "Stopped",
+    running: "Running",
+    finished: "Finished",
+    start: "Start",
+    stop: "Stop",
+
+    click: "Click",
+    left: "Left",
+    right: "Right",
+    middle: "Middle",
+
+    speed: "Speed",
+    interval: "Interval",
+    cps: "CPS",
+    random: "Random",
+    every: "One click every",
+    clicks_per_second: "clicks per second",
+    between: "Between",
+    and: "and",
+
+    repeat: "Repeat",
+    infinite: "No limit",
+    for_time: "Time",
+    for_count: "Count",
+    clicks_unit: "clicks",
+
+    position: "Position",
+    cursor: "Wherever the cursor is",
+    fixed: "Fixed point",
+    pick: "Pick",
+    picking: "Move the cursor to the point…",
+    not_picked: "Not set",
+
+    clicks: "Clicks",
+    time: "Time",
+    real_speed: "Actual speed",
+    emergency: "Emergency stop",
+
+    settings: "Settings",
+    back: "Back",
+    theme: "Theme",
+    system: "System",
+    light: "Light",
+    dark: "Dark",
+    language: "Language",
+    hotkeys: "Hotkeys",
+    toggle_hotkey: "Start and stop",
+    emergency_hotkey: "Emergency stop",
+    change: "Change",
+    cancel: "Cancel",
+    press_key: "Press a key…",
+    hotkey_in_use: "Another program is using this hotkey. Choose a different one.",
+    config_file: "Settings file",
+    beside_exe: "Portable: saved next to the program.",
+    in_user_dir: "Saved in your user folder, because the program's folder is not writable.",
+
+    damaged: "The settings file was damaged. Default values are in use and a copy was kept (aclicker.toml.bak).",
+    not_saved: "The settings could not be saved.",
+    accept: "OK",
+
+    blocked: "Stopped: Windows does not allow clicking right now (locked screen or administrator prompt).",
+    off_screen: "The fixed point is outside the connected monitors. Pick another one.",
+    no_emergency: "Another program is using the emergency hotkey. Choose a different one in Settings to be able to start.",
+    bad_interval: "The interval must be between 1 ms and 24 hours.",
+    bad_cps: "The speed must be between 0.01 and 1000 clicks per second.",
+    bad_order: "The minimum cannot be greater than the maximum.",
+    bad_duration: "Enter at least 1 second.",
+    bad_count: "Enter at least 1 click.",
+    no_point: "Press Pick to choose where to click.",
+    same_hotkey: "The two hotkeys cannot be the same.",
+    needs_modifier: "Letters and numbers need Ctrl or Alt.",
+    reserved: "Windows reserves that combination.",
+    unknown_key: "Use F1 to F24, or a letter or number with Ctrl or Alt.",
+};
+
+/// `system_is_spanish` decide cuando el idioma es el del sistema. Si no es español, inglés.
+pub fn texts(language: Language, system_is_spanish: bool) -> &'static Texts {
+    match language {
+        Language::Es => &ES,
+        Language::En => &EN,
+        Language::System if system_is_spanish => &ES,
+        Language::System => &EN,
+    }
+}
+
+impl Texts {
+    pub fn start_error(&self, error: StartError) -> &'static str {
+        match error {
+            StartError::NoEmergency => self.no_emergency,
+            StartError::OffScreen => self.off_screen,
+            StartError::Config(e) => self.config_error(e),
+        }
+    }
+
+    pub fn config_error(&self, error: ConfigError) -> &'static str {
+        match error {
+            ConfigError::Interval | ConfigError::RandomRange => self.bad_interval,
+            ConfigError::Cps => self.bad_cps,
+            ConfigError::RandomOrder => self.bad_order,
+            ConfigError::Duration => self.bad_duration,
+            ConfigError::Count => self.bad_count,
+            ConfigError::NoPoint => self.no_point,
+            ConfigError::SameHotkey => self.same_hotkey,
+        }
+    }
+
+    pub fn hotkey_error(&self, error: HotkeyError) -> &'static str {
+        match error {
+            HotkeyError::NeedsModifier => self.needs_modifier,
+            HotkeyError::Reserved => self.reserved,
+            HotkeyError::Unknown => self.unknown_key,
+        }
+    }
+
+    pub fn failure(&self, failure: Failure) -> &'static str {
+        match failure {
+            Failure::Blocked => self.blocked,
+            Failure::OffScreen => self.off_screen,
+        }
+    }
+
+    pub fn decimal(&self, value: f64, digits: usize) -> String {
+        let text = format!("{value:.digits$}");
+        if self.decimal_comma {
+            text.replace('.', ",")
+        } else {
+            text
+        }
+    }
+}
+
+/// Acepta coma o punto como separador decimal en los dos idiomas.
+pub fn parse_number(text: &str) -> Option<f64> {
+    text.trim()
+        .replace(',', ".")
+        .parse()
+        .ok()
+        .filter(|v: &f64| v.is_finite())
+}
+
+/// Horas, minutos y segundos: `1:02:03`.
+pub fn clock(seconds: u64) -> String {
+    let (h, m, s) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+    format!("{h}:{m:02}:{s:02}")
+}
