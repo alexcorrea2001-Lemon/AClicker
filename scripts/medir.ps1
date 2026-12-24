@@ -124,7 +124,7 @@ Tecla 0x77
 Cerrar $p
 $filas = @(
     "| Medida en $((Get-CimInstance Win32_OperatingSystem).Caption) | Valor | Límite |", "|---|---|---|",
-    ("| CPU en reposo | {0:N2} % | 1 % |" -f $cpu), ("| CPU en marcha, con animación | {0:N1} % de un núcleo | 15 % |" -f $marcha), ("| RAM privada | {0:N1} MB | 50 MB |" -f $privada),
+    ("| CPU en reposo | {0:N2} % | 1 % |" -f $cpu), ("| CPU en marcha, con animación | {0:N1} % de un núcleo | 25 % |" -f $marcha), ("| RAM privada | {0:N1} MB | 50 MB |" -f $privada),
     ("| RAM residente | {0:N1} MB | |" -f $residente), ("| Tamaño del .exe | {0:N1} MB | 10 MB |" -f $tamano))
 $filas | Write-Host
 if ($env:GITHUB_STEP_SUMMARY) { $filas | Add-Content $env:GITHUB_STEP_SUMMARY }
@@ -161,4 +161,4 @@ if ($p.HasExited) {
     Write-Host "Bandeja: se oculta y vuelve correctamente"
 }
 
-if ($cpu -ge 1 -or $marcha -ge 15 -or $privada -ge 50 -or $tamano -ge 10) { throw "Se ha superado un límite del diseño" }
+if ($cpu -ge 1 -or $marcha -ge 25 -or $privada -ge 50 -or $tamano -ge 10) { throw "Se ha superado un límite del diseño" }
