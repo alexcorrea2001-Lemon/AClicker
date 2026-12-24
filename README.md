@@ -16,6 +16,7 @@ Autoclicker ligero y portable para Windows 10 y 11. Un solo archivo, sin instala
 - Repetición sin límite, durante un tiempo o por cantidad exacta de clics.
 - Clic donde esté el cursor o en un punto fijo.
 - Atajos globales configurables: uno para iniciar y otro para detener al momento.
+- Modo bolsillo: una ventana pequeña, siempre a la vista, con solo el botón y lo que falta para el siguiente clic.
 - Puede quedarse en la bandeja del sistema, junto al reloj.
 - Avisa de versiones nuevas si se lo pides. Nunca descarga nada por su cuenta.
 - Español e inglés, con tema claro y oscuro.
@@ -24,9 +25,9 @@ Autoclicker ligero y portable para Windows 10 y 11. Un solo archivo, sin instala
 <details>
 <summary>Más capturas</summary>
 
-| Tema oscuro, velocidad aleatoria y punto fijo | Ajustes |
-|---|---|
-| ![Tema oscuro](assets/screenshots/principal-oscuro.png) | ![Ajustes](assets/screenshots/ajustes.png) |
+| En marcha, con tema oscuro | Ajustes | Modo bolsillo |
+|---|---|---|
+| ![En marcha](assets/screenshots/principal-oscuro.png) | ![Ajustes](assets/screenshots/ajustes.png) | ![Modo bolsillo](assets/screenshots/bolsillo.png) |
 
 </details>
 

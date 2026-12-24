@@ -13,6 +13,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering::SeqCst};
 use std::time::{Duration, Instant};
 
+use self::run_panel::Scene;
+use self::widgets::Glyph;
 use egui_software_backend::{SoftwareBackend, SoftwareBackendAppConfiguration};
 
 use crate::clicker::engine::End;
@@ -42,12 +44,18 @@ pub fn run(loaded: Loaded) -> Result<(), String> {
         width: 48,
         height: 48,
     };
-    let viewport = egui::ViewportBuilder::default()
+    let mut viewport = egui::ViewportBuilder::default()
         .with_title(system::TITLE)
         .with_inner_size(SIZE)
         .with_resizable(false)
         .with_maximize_button(false)
         .with_icon(icon);
+    if loaded.config.pocket {
+        viewport = viewport
+            .with_inner_size(run_panel::POCKET)
+            .with_decorations(false)
+            .with_always_on_top();
+    }
     let mut settings = SoftwareBackendAppConfiguration::new();
     settings.viewport_builder = viewport;
 
@@ -77,6 +85,12 @@ struct App {
     form: click_form::ClickForm,
     settings: settings_panel::SettingsPanel,
     updater: Updater,
+    /// Dónde poner la ventana cuando ya tenga su tamaño nuevo.
+    move_to: Option<(i32, i32)>,
+    /// Dónde estaba la ventana completa antes del modo bolsillo.
+    full_at: Option<(i32, i32)>,
+    /// Si la ventana tiene ahora las esquinas del modo bolsillo.
+    rounded: bool,
     tray: Option<Tray>,
     /// Icono al que avisar de los cambios de estado; 0 si no lo hay.
     tray_id: Arc<AtomicIsize>,
@@ -112,6 +126,9 @@ impl App {
             form: Default::default(),
             settings: Default::default(),
             updater,
+            move_to: config.pocket_at.filter(|_| config.pocket),
+            full_at: None,
+            rounded: false,
             tray: None,
             tray_id,
             quitting: Arc::default(),
@@ -179,7 +196,60 @@ impl App {
         self.save_failed = self.store.save(&self.config).is_err();
     }
 
-    fn right_panel(&mut self, ui: &mut egui::Ui, t: &Texts, editable: bool) {
+    /// Cambia entre la ventana completa y la pequeña. El botón se queda en el mismo punto de la pantalla,
+    /// salvo que se recuerde otro sitio.
+    fn set_pocket(&mut self, ctx: &egui::Context, on: bool) {
+        self.settings.leave(&self.controller);
+        let shift = (run_panel::CENTER - run_panel::POCKET_CENTER) * ctx.pixels_per_point();
+        let beside = |sign: f32| {
+            let (x, y) = system::content_corner()?;
+            Some((x + (shift.x * sign) as i32, y + (shift.y * sign) as i32))
+        };
+        self.move_to = if on {
+            self.full_at = system::window_corner();
+            self.config.pocket_at.or_else(|| beside(1.0))
+        } else {
+            self.full_at.or_else(|| beside(-1.0))
+        };
+        self.config.pocket = on;
+        let (size, level) = if on {
+            (run_panel::POCKET, egui::WindowLevel::AlwaysOnTop)
+        } else {
+            (SIZE, egui::WindowLevel::Normal)
+        };
+        ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(!on));
+        ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
+        ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(level));
+        ctx.request_repaint();
+    }
+
+    fn pocket(&mut self, ui: &mut egui::Ui, t: &Texts) {
+        let window = ui.max_rect();
+        // Se arrastra desde cualquier punto; un clic sin mover sigue siendo para el botón.
+        let handle = ui.interact(window, ui.id().with("mover"), egui::Sense::drag());
+        let moved = ui.input(|i| i.pointer.is_decidedly_dragging());
+        if handle.dragged_by(egui::PointerButton::Primary) && moved {
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
+        }
+        let scene = Scene {
+            t,
+            controller: &self.controller,
+            config: &self.config,
+            picking: None,
+        };
+        self.run.show_pocket(ui, window, &scene);
+        let edge = egui::vec2(16.0, 16.0);
+        if widgets::glyph_button(ui, window.min + edge, Glyph::Close, t.close) {
+            system::close_window();
+        }
+        let corner = window.right_top() + egui::vec2(-edge.x, edge.y);
+        if widgets::glyph_button(ui, corner, Glyph::Expand, t.leave_pocket) {
+            let ctx = ui.ctx().clone();
+            self.set_pocket(&ctx, false);
+        }
+    }
+
+    fn right_panel(&mut self, ui: &mut egui::Ui, t: &Texts, editable: bool, picking: bool) {
         let content = ui.max_rect().shrink2(egui::vec2(MARGIN, 12.0));
         let (top, body) = content.split_top_bottom_at_y(content.top() + 42.0);
         ui.scope_builder(egui::UiBuilder::new().max_rect(top), |ui| {
@@ -189,6 +259,15 @@ impl App {
             if self.view != before {
                 self.settings.leave(&self.controller);
             }
+            let row = egui::Rect::from_min_size(top.min, egui::vec2(top.width(), 30.0));
+            let end = egui::Layout::right_to_left(egui::Align::Center);
+            ui.scope_builder(egui::UiBuilder::new().max_rect(row).layout(end), |ui| {
+                let button = egui::Button::new(t.pocket);
+                if ui.add_enabled(!picking, button).clicked() {
+                    let ctx = ui.ctx().clone();
+                    self.set_pocket(&ctx, true);
+                }
+            });
         });
         ui.spacing_mut().item_spacing.y = GAP;
         if self.view == View::Settings {
@@ -212,6 +291,25 @@ impl App {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 self.footer(ui, t, editable);
             });
+        });
+    }
+
+    fn full(&mut self, ui: &mut egui::Ui, t: &Texts) {
+        let picking = self.form.picking(ui.ctx(), &mut self.config);
+        let editable = !self.controller.stats().running && picking.is_none();
+        let window = ui.max_rect();
+        let (left, right) = window.split_left_right_at_x(window.left() + run_panel::WIDTH);
+        let background = theme::palette(ui).background;
+        ui.painter().rect_filled(right, 0.0, background);
+        let scene = Scene {
+            t,
+            controller: &self.controller,
+            config: &self.config,
+            picking,
+        };
+        self.run.show(ui, left, &scene);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(right), |ui| {
+            self.right_panel(ui, t, editable, picking.is_some());
         });
     }
 
@@ -253,17 +351,23 @@ impl egui_software_backend::App for App {
         let t = self.texts();
         let before = self.config;
 
-        let picking = self.form.picking(&ctx, &mut self.config);
-        let editable = !self.controller.stats().running && picking.is_none();
-        let window = ui.max_rect();
-        let (left, right) = window.split_left_right_at_x(window.left() + run_panel::WIDTH);
-        let background = theme::palette(ui).background;
-        ui.painter().rect_filled(right, 0.0, background);
-        self.run
-            .show(ui, left, t, &self.controller, &self.config, picking);
-        ui.scope_builder(egui::UiBuilder::new().max_rect(right), |ui| {
-            self.right_panel(ui, t, editable);
-        });
+        // Los cambios de tamaño pedidos en el fotograma anterior ya se han aplicado.
+        if let Some(place) = self.move_to.take() {
+            system::move_window(place);
+        }
+        if self.rounded != self.config.pocket {
+            self.rounded = self.config.pocket;
+            system::round_corners(self.rounded);
+        }
+        if self.config.pocket {
+            self.pocket(ui, t);
+            // Tras un cambio hay que esperar a que la ventana esté en su sitio para recordarlo.
+            if self.config.pocket && self.move_to.is_none() {
+                self.config.pocket_at = system::window_corner().or(self.config.pocket_at);
+            }
+        } else {
+            self.full(ui, t);
+        }
 
         if self.config != before {
             self.controller.set_config(self.config);

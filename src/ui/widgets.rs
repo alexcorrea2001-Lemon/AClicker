@@ -208,6 +208,49 @@ pub fn segmented_with<T: PartialEq + Copy>(
     }
 }
 
+#[derive(Clone, Copy)]
+pub enum Glyph {
+    Close,
+    Expand,
+}
+
+/// Botón pequeño con un dibujo, para el modo bolsillo.
+pub fn glyph_button(ui: &mut egui::Ui, center: egui::Pos2, glyph: Glyph, name: &str) -> bool {
+    let rect = egui::Rect::from_center_size(center, egui::Vec2::splat(24.0));
+    let response = ui.interact(rect, ui.id().with(name), Sense::click());
+    response.widget_info(|| WidgetInfo::labeled(egui::WidgetType::Button, true, name));
+    let lit = response.hovered() || response.has_focus();
+    let color = if lit {
+        theme::ICE
+    } else {
+        theme::ON_NAVY_MUTED
+    };
+    if lit {
+        let fill = theme::ON_NAVY_MUTED.gamma_multiply(0.25);
+        ui.painter().rect_filled(rect, CornerRadius::same(6), fill);
+    }
+    let line = Stroke::new(1.5_f32, color);
+    let at = |x: f32, y: f32| center + egui::vec2(x, y);
+    let strokes: &[&[egui::Pos2]] = match glyph {
+        Glyph::Close => &[
+            &[at(-4.0, -4.0), at(4.0, 4.0)],
+            &[at(4.0, -4.0), at(-4.0, 4.0)],
+        ],
+        Glyph::Expand => &[
+            &[at(0.5, -5.0), at(5.0, -5.0), at(5.0, -0.5)],
+            &[at(-0.5, 5.0), at(-5.0, 5.0), at(-5.0, 0.5)],
+            &[at(5.0, -5.0), at(1.0, -1.0)],
+            &[at(-5.0, 5.0), at(-1.0, 1.0)],
+        ],
+    };
+    for points in strokes {
+        ui.painter().add(egui::Shape::line(points.to_vec(), line));
+    }
+    response
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .clicked()
+}
+
 /// Un ratón con el botón indicado relleno: 0 izquierdo, 1 derecho, 2 central.
 pub fn mouse_icon(painter: &egui::Painter, center: egui::Pos2, button: usize, color: Color32) {
     let body = egui::Rect::from_center_size(center, egui::vec2(12.0, 18.0));

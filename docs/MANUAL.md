@@ -6,6 +6,7 @@
 - [Repetición](#repetición)
 - [Posición](#posición)
 - [Atajos de teclado](#atajos-de-teclado)
+- [Modo bolsillo](#modo-bolsillo)
 - [Bandeja del sistema](#bandeja-del-sistema)
 - [Estadísticas](#estadísticas)
 - [Configuración portable](#configuración-portable)
@@ -67,6 +68,17 @@ nueva. Se admiten F1 a F24, y letras o números junto con Ctrl o Alt. Windows se
 
 Pulsar F6 con los clics en marcha no hace nada, y F8 nunca los inicia. Si otro programa ya usa el atajo para detener,
 AClicker no deja iniciar hasta que elijas otro.
+
+## Modo bolsillo
+
+El botón **Modo bolsillo**, arriba a la derecha, reduce la ventana al botón redondo y a una línea con lo que falta para el
+siguiente clic. Con esperas de menos de 2 segundos, la línea muestra la velocidad.
+
+- Queda siempre por encima de los demás programas.
+- Arrástrala desde cualquier punto. AClicker recuerda dónde la dejas, y si lo cierras así, vuelve a abrirse así.
+- Las flechas de la esquina devuelven la ventana completa. La cruz la cierra.
+
+AClicker tampoco hace clic sobre esta ventana: no la dejes encima del sitio donde quieres hacer clic.
 
 ## Bandeja del sistema
 

@@ -6,14 +6,21 @@ use std::path::PathBuf;
 use std::ptr::{null, null_mut};
 
 use windows_sys::Win32::Foundation::{
-    CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE, HWND,
+    CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE, HWND, POINT, RECT,
 };
 use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
+use windows_sys::Win32::Graphics::Dwm::{
+    DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DEFAULT, DWMWCP_ROUND, DwmSetWindowAttribute,
+};
+use windows_sys::Win32::Graphics::Gdi::{
+    ClientToScreen, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromRect,
+};
 use windows_sys::Win32::System::Threading::CreateMutexW;
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, IsIconic, MB_ICONERROR, MessageBoxW, PostMessageW, SPI_GETCLIENTAREAANIMATION,
-    SW_HIDE, SW_RESTORE, SW_SHOW, SW_SHOWNORMAL, SetForegroundWindow, ShowWindow, ShowWindowAsync,
+    FindWindowW, GetWindowRect, IsIconic, MB_ICONERROR, MessageBoxW, PostMessageW,
+    SPI_GETCLIENTAREAANIMATION, SW_HIDE, SW_RESTORE, SW_SHOW, SW_SHOWNORMAL, SWP_NOACTIVATE,
+    SWP_NOSIZE, SWP_NOZORDER, SetForegroundWindow, SetWindowPos, ShowWindow, ShowWindowAsync,
     SystemParametersInfoW, WM_CLOSE,
 };
 
@@ -93,6 +100,69 @@ pub fn show_window() {
 pub fn hide_window() {
     // SAFETY: sin punteros.
     unsafe { ShowWindow(main_window(), SW_HIDE) };
+}
+
+/// Esquina superior izquierda de la ventana, con su marco. `None` si está minimizada.
+pub fn window_corner() -> Option<(i32, i32)> {
+    let window = main_window();
+    let mut r = RECT::default();
+    // SAFETY: `r` es válido durante la llamada.
+    unsafe {
+        (IsIconic(window) == 0 && GetWindowRect(window, &mut r) != 0).then_some((r.left, r.top))
+    }
+}
+
+/// Esquina de la parte dibujada, sin el marco.
+pub fn content_corner() -> Option<(i32, i32)> {
+    let mut p = POINT { x: 0, y: 0 };
+    // SAFETY: `p` es válido durante la llamada.
+    (unsafe { ClientToScreen(main_window(), &mut p) } != 0).then_some((p.x, p.y))
+}
+
+/// Mueve la ventana. Si quedaría fuera de la pantalla, la deja en el borde más cercano.
+pub fn move_window((x, y): (i32, i32)) {
+    let window = main_window();
+    let mut r = RECT::default();
+    // SAFETY: las estructuras viven durante las llamadas y llevan su tamaño.
+    unsafe {
+        if GetWindowRect(window, &mut r) == 0 {
+            return;
+        }
+        let (width, height) = (r.right - r.left, r.bottom - r.top);
+        let wanted = RECT {
+            left: x,
+            top: y,
+            right: x + width,
+            bottom: y + height,
+        };
+        let mut monitor = MONITORINFO {
+            cbSize: size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        let nearest = MonitorFromRect(&wanted, MONITOR_DEFAULTTONEAREST);
+        let (mut x, mut y) = (x, y);
+        if GetMonitorInfoW(nearest, &mut monitor) != 0 {
+            let area = monitor.rcWork;
+            x = x.min(area.right - width).max(area.left);
+            y = y.min(area.bottom - height).max(area.top);
+        }
+        let flags = SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE;
+        SetWindowPos(window, null_mut(), x, y, 0, 0, flags);
+    }
+}
+
+/// Esquinas redondeadas para una ventana sin marco. Solo tiene efecto en Windows 11.
+pub fn round_corners(on: bool) {
+    let how = if on { DWMWCP_ROUND } else { DWMWCP_DEFAULT };
+    // SAFETY: `how` vive durante la llamada y se indica su tamaño. En Windows 10 devuelve un error.
+    unsafe {
+        DwmSetWindowAttribute(
+            main_window(),
+            DWMWA_WINDOW_CORNER_PREFERENCE as u32,
+            (&raw const how).cast(),
+            size_of_val(&how) as u32,
+        )
+    };
 }
 
 /// Pide a la ventana que se cierre, como si se pulsara su botón.

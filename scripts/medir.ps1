@@ -9,6 +9,8 @@ public static class Win {
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern int GetWindowLongW(IntPtr h, int i);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] public static extern bool SystemParametersInfoW(uint a, uint b, IntPtr c, uint d);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
@@ -141,6 +143,26 @@ Cerrar $p
 $p = Abrir "language = `"en`"`ntheme = `"light`"`n[speed]`nmode = `"cps`"`n[repeat]`nmode = `"duration`"`n"
 Capturar $p "main-english"
 Cerrar $p
+
+# Modo bolsillo: ventana pequeña y siempre encima; al ampliar vuelve la completa.
+function Ancho { $r = New-Object Win+RECT; [Win]::GetClientRect([Win]::FindWindow("Window Class", "AClicker"), [ref]$r) | Out-Null; return $r.R }
+$p = Abrir "language = `"es`"`ntheme = `"dark`"`npocket = true`npocket_at = [300, 200]`n[speed]`ninterval_ms = 30000`n"
+$ventana = [Win]::FindWindow("Window Class", "AClicker")
+$pequena = Ancho
+$encima = [Win]::GetWindowLongW($ventana, -20) -band 8
+$r = New-Object Win+RECT
+[Win]::DwmGetWindowAttribute($ventana, 9, [ref]$r, 16) | Out-Null
+if ($r.L -ne 300 -or $r.T -ne 200) { throw "El modo bolsillo no recuerda su sitio: $($r.L), $($r.T)" }
+if (-not $encima) { throw "El modo bolsillo no queda siempre encima" }
+[Win]::SetCursorPos($r.R - 16, $r.T + 16) | Out-Null
+Start-Sleep -Milliseconds 200
+[Win]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Win]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+Start-Sleep 1
+$completa = Ancho
+if ($completa -lt 3 * $pequena) { throw "No se ha ampliado: de $pequena a $completa" }
+if ([Win]::GetWindowLongW($ventana, -20) -band 8) { throw "La ventana completa no debe quedar siempre encima" }
+Write-Host "Modo bolsillo: $pequena píxeles de ancho, y $completa al ampliar"
+$p.Kill(); $p.WaitForExit()
 
 # Bandeja: al cerrar, la ventana se oculta; una segunda copia la vuelve a mostrar.
 $p = Abrir "language = `"es`"`non_close = `"tray`"`n"

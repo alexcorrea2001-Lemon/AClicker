@@ -9,4 +9,5 @@ con licencia MIT o Apache-2.0. Los cambios se ofrecen con esas mismas licencias.
    forzar el tema claro.
 3. **Cierre** (`src/winit.rs`). La aplicación puede impedir que la ventana se cierre, con `App::on_close`.
 4. **Límite de fotogramas** (`src/winit.rs`). Las animaciones no pasan de 60 por segundo; el original no tenía tope.
-5. Se han quitado las pruebas de imagen, los ejemplos y sus dependencias.
+5. **Arrastrar la ventana** (`src/winit.rs`). Se admite `ViewportCommand::StartDrag`.
+6. Se han quitado las pruebas de imagen, los ejemplos y sus dependencias.

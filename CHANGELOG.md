@@ -4,6 +4,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 
 ## [Sin publicar]
 
+## [0.4.0] - 2026-12-24
+
+### Añadido
+
+- Modo bolsillo: una ventana pequeña, siempre encima, con el botón redondo y lo que falta para el siguiente clic. Se
+  arrastra desde cualquier punto y recuerda su sitio.
+
 ## [0.3.0] - 2026-12-24
 
 Incluye también lo preparado para la 0.2.0, que no se publicó.
@@ -39,6 +46,7 @@ Primera versión publicada. Es preliminar: funciona, pero todavía se ha probado
 - Preferencias en la carpeta del usuario o, si se elige, junto al programa.
 - Manual, preguntas frecuentes e instrucciones de compilación.
 
-[Sin publicar]: https://github.com/alexcorrea2001-Lemon/AClicker/compare/v0.3.0...main
+[Sin publicar]: https://github.com/alexcorrea2001-Lemon/AClicker/compare/v0.4.0...main
+[0.4.0]: https://github.com/alexcorrea2001-Lemon/AClicker/releases/tag/v0.4.0
 [0.3.0]: https://github.com/alexcorrea2001-Lemon/AClicker/releases/tag/v0.3.0
 [0.1.3]: https://github.com/alexcorrea2001-Lemon/AClicker/releases/tag/v0.1.3

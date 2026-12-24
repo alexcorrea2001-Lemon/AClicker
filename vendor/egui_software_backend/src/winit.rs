@@ -497,6 +497,7 @@ impl<EguiApp: App, EguiAppFactory: FnMut(Context) -> EguiApp>
                     .extend_from_slice(self.input_events.as_slice());
                 self.input_events.clear();
 
+                let mut drag_started = false;
                 let full_output = self.egui_context.run_ui(raw_input, |ui| {
                     self.egui_app.ui(ui, &mut self.software_backend);
 
@@ -697,7 +698,12 @@ impl<EguiApp: App, EguiAppFactory: FnMut(Context) -> EguiApp>
                                     //UNSUPPORTED
                                 }
                                 ViewportCommand::StartDrag => {
-                                    //UNSUPPORTED
+                                    // AClicker: el original no lo admitía.
+                                    // El sistema se queda con el ratón y puede no avisar de que se ha
+                                    // soltado: sin esto, egui ignoraría la siguiente pulsación.
+                                    if self.window.drag_window().is_ok() {
+                                        drag_started = true;
+                                    }
                                 }
                             }
 
@@ -708,6 +714,16 @@ impl<EguiApp: App, EguiAppFactory: FnMut(Context) -> EguiApp>
                         }
                     });
                 });
+
+                if drag_started && let Some(pos) = self.egui_context.pointer_latest_pos() {
+                    self.input_events.push(egui::Event::PointerButton {
+                        pos,
+                        button: egui::PointerButton::Primary,
+                        pressed: false,
+                        modifiers: Default::default(),
+                    });
+                    self.window.request_redraw();
+                }
 
                 //Makes the clipboard work.
                 self.egui_winit

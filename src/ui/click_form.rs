@@ -6,9 +6,9 @@ use super::widgets::{
     card, decimal, detail, hint, interval, mouse_icon, segmented, segmented_with, setting, whole,
 };
 use crate::config::{
-    Button, Config, MAX_COUNT, MAX_CPS, MIN_CPS, PositionMode, RepeatMode, Speed, SpeedMode,
+    Button, Config, MAX_COUNT, MAX_CPS, MIN_CPS, PositionMode, RepeatMode, SpeedMode,
 };
-use crate::i18n::{Texts, to_seconds};
+use crate::i18n::Texts;
 use crate::input::mouse;
 
 const PICK_DELAY: Duration = Duration::from_secs(3);
@@ -57,7 +57,7 @@ impl ClickForm {
                 ];
                 segmented(ui, "velocidad", &mut speed.mode, &options);
             });
-            detail(ui, &equivalent(t, speed), |ui| match speed.mode {
+            detail(ui, &t.speed_equivalent(speed), |ui| match speed.mode {
                 SpeedMode::Interval => {
                     ui.label(t.every);
                     interval(ui, t, &mut speed.interval_ms);
@@ -134,21 +134,5 @@ impl ClickForm {
                 }
             });
         });
-    }
-}
-
-/// La velocidad elegida, dicha de otra manera.
-fn equivalent(t: &Texts, speed: &Speed) -> String {
-    match speed.mode {
-        SpeedMode::Interval => t.pace(to_seconds(speed.interval_ms.max(1))),
-        SpeedMode::Cps if speed.cps > 0.0 => {
-            let seconds = t.short_decimal(1.0 / speed.cps);
-            format!("{} {seconds} s", t.every.to_lowercase())
-        }
-        SpeedMode::Cps => String::new(),
-        SpeedMode::Random => {
-            let middle = (speed.min_ms.max(1) as f64 + speed.max_ms.max(1) as f64) / 2000.0;
-            format!("~{}", t.pace(middle))
-        }
     }
 }

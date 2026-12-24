@@ -1,7 +1,7 @@
 //! Textos de la ventana. Al ser campos de una estructura, no puede faltar ninguno en un idioma.
 
 use crate::clicker::engine::Failure;
-use crate::config::{ConfigError, HotkeyError, Language};
+use crate::config::{ConfigError, HotkeyError, Language, Speed, SpeedMode};
 use crate::controller::StartError;
 
 pub struct Texts {
@@ -54,6 +54,10 @@ pub struct Texts {
 
     pub settings: &'static str,
     pub clicks_tab: &'static str,
+    pub pocket: &'static str,
+    pub leave_pocket: &'static str,
+    pub close: &'static str,
+    pub pocket_problem: &'static str,
     pub theme: &'static str,
     pub system: &'static str,
     pub light: &'static str,
@@ -150,6 +154,10 @@ pub static ES: Texts = Texts {
 
     settings: "Ajustes",
     clicks_tab: "Clics",
+    pocket: "Modo bolsillo",
+    leave_pocket: "Ampliar",
+    close: "Cerrar",
+    pocket_problem: "Amplía para ver qué falta",
     theme: "Tema",
     system: "Del sistema",
     light: "Claro",
@@ -246,6 +254,10 @@ pub static EN: Texts = Texts {
 
     settings: "Settings",
     clicks_tab: "Clicks",
+    pocket: "Pocket mode",
+    leave_pocket: "Expand",
+    close: "Close",
+    pocket_problem: "Expand to see what is missing",
     theme: "Theme",
     system: "System",
     light: "Light",
@@ -371,6 +383,50 @@ impl Texts {
         let number = self.decimal(value, digits);
         let number = number.trim_end_matches(",0").trim_end_matches(".0");
         format!("{number} {unit}")
+    }
+
+    /// La velocidad elegida, dicha de otra manera que en su campo.
+    pub fn speed_equivalent(&self, speed: &Speed) -> String {
+        match speed.mode {
+            SpeedMode::Interval => self.pace(to_seconds(speed.interval_ms.max(1))),
+            SpeedMode::Cps if speed.cps > 0.0 => {
+                let seconds = self.short_decimal(1.0 / speed.cps);
+                format!("{} {seconds} s", self.every.to_lowercase())
+            }
+            SpeedMode::Cps => String::new(),
+            SpeedMode::Random => {
+                let middle = (speed.min_ms.max(1) as f64 + speed.max_ms.max(1) as f64) / 2000.0;
+                format!("~{}", self.pace(middle))
+            }
+        }
+    }
+
+    /// La velocidad elegida en pocas palabras: `Cada 30 s`, `10 por segundo`.
+    pub fn speed_text(&self, speed: &Speed) -> String {
+        let seconds = |ms: u64| self.short_decimal(to_seconds(ms));
+        match speed.mode {
+            SpeedMode::Interval if speed.interval_ms < 1000 => {
+                self.pace(to_seconds(speed.interval_ms.max(1)))
+            }
+            SpeedMode::Interval => format!("{} {} s", self.every, seconds(speed.interval_ms)),
+            SpeedMode::Cps => format!("{} {}", self.short_decimal(speed.cps), self.per_second),
+            SpeedMode::Random => format!(
+                "{} {} {} {} s",
+                self.between,
+                seconds(speed.min_ms),
+                self.and,
+                seconds(speed.max_ms)
+            ),
+        }
+    }
+
+    /// Cuánto falta, como frase suelta: `Siguiente en 12 s`.
+    pub fn countdown(&self, seconds: u64) -> String {
+        let text = format!("{} {seconds} s", self.next_in);
+        let mut chars = text.chars();
+        chars.next().map_or_else(String::new, |first| {
+            first.to_uppercase().chain(chars).collect()
+        })
     }
 
     /// Separa los millares: `12.345` en español, `12,345` en inglés.

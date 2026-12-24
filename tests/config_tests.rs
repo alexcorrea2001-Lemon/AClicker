@@ -26,6 +26,7 @@ fn defaults_match_the_design() {
     assert_eq!(c.hotkeys.stop, hotkey("F8"));
     assert_eq!(c.on_close, OnClose::Exit);
     assert!(!c.check_updates, "no se conecta a Internet sin permiso");
+    assert!(!c.pocket);
     assert_eq!(c.theme, Theme::System);
     assert_eq!(c.language, Language::System);
     assert_eq!(c.validate(), Ok(()));
@@ -60,6 +61,8 @@ fn every_field_survives_a_round_trip() {
         language: Language::En,
         on_close: OnClose::Tray,
         check_updates: true,
+        pocket: true,
+        pocket_at: Some((-300, 40)),
     };
     load(dir.path(), dir.path()).store.save(&c).unwrap();
     let again = load(dir.path(), dir.path());

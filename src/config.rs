@@ -287,6 +287,11 @@ pub struct Config {
     pub on_close: OnClose,
     /// Buscar versiones nuevas al abrir. Sin esto, AClicker solo se conecta si se le pide.
     pub check_updates: bool,
+    /// Ventana pequeña, con solo el botón y la espera.
+    pub pocket: bool,
+    /// Esquina de esa ventana, en píxeles físicos del escritorio.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pocket_at: Option<(i32, i32)>,
     pub speed: Speed,
     pub repeat: Repeat,
     pub position: Position,

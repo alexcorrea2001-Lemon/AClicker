@@ -1,4 +1,4 @@
-use aclicker::config::Language;
+use aclicker::config::{Language, Speed, SpeedMode};
 use aclicker::i18n::*;
 
 #[test]
@@ -73,4 +73,30 @@ fn the_pace_uses_a_natural_unit() {
     ] {
         assert_eq!(ES.pace(seconds), text);
     }
+}
+
+#[test]
+fn the_speed_fits_in_a_few_words() {
+    let with = |mode, interval_ms| Speed {
+        mode,
+        interval_ms,
+        cps: 0.5,
+        min_ms: 80,
+        max_ms: 1_200,
+    };
+    for (speed, text) in [
+        (with(SpeedMode::Interval, 30_000), "Cada 30 s"),
+        (with(SpeedMode::Interval, 1_500), "Cada 1,5 s"),
+        (with(SpeedMode::Interval, 100), "10 por segundo"),
+        (with(SpeedMode::Cps, 1), "0,5 por segundo"),
+        (with(SpeedMode::Random, 1), "Entre 0,08 y 1,2 s"),
+    ] {
+        assert_eq!(ES.speed_text(&speed), text);
+    }
+}
+
+#[test]
+fn the_countdown_reads_as_a_sentence() {
+    assert_eq!(ES.countdown(12), "Siguiente en 12 s");
+    assert_eq!(EN.countdown(1), "Next in 1 s");
 }

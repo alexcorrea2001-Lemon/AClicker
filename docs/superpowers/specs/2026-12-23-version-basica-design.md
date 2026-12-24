@@ -163,3 +163,9 @@ El cálculo de tiempos y la configuración tendrán pruebas automáticas. Las co
 - **Búsqueda al abrir** [tuya]: opcional y desactivada al principio.
 - **Qué cuenta como versión** [propuesta]: solo etiquetas `v1.2.3`. Las que llevan sufijo, como `-beta`, no se ofrecen.
 - **Ventana** [tuya]: paneles rediseñados y animación fluida. Pestañas en lugar de botones para cambiar de panel, opciones en grupos y anillos a 60 fotogramas por segundo solo mientras hay movimiento.
+
+## 12. Versión 0.4.0 (24 de diciembre de 2026)
+
+- **Modo bolsillo** [tuya]: solo el botón redondo y cuánto falta para el siguiente clic.
+- **Cómo se usa** [propuesta]: se entra con un botón junto a las pestañas y se sale con las flechas de la esquina. Sin marco, siempre encima, se arrastra desde cualquier punto y recuerda su sitio y el modo.
+- **Esperas de menos de 2 segundos** [propuesta]: muestra la velocidad, porque la cuenta atrás no daría tiempo a leerse.

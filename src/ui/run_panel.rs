@@ -3,7 +3,7 @@
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
-use egui::{Align2, Pos2, Rect};
+use egui::{Align2, Color32, Pos2, Rect, Vec2};
 
 use super::dial::{self, Dial};
 use super::theme::{self, CYAN, ICE, NAVY, ON_NAVY_MUTED};
@@ -14,6 +14,12 @@ use crate::controller::{Controller, StartError};
 use crate::i18n::{Texts, clock};
 
 pub const WIDTH: f32 = 244.0;
+/// Centro del botón en la ventana completa y en el modo bolsillo.
+pub const CENTER: Vec2 = Vec2::new(WIDTH / 2.0, 40.0 + dial::SIZE / 2.0);
+pub const POCKET_CENTER: Vec2 = Vec2::new(POCKET.x / 2.0, 94.0);
+pub const POCKET: Vec2 = Vec2::new(188.0, 216.0);
+const POCKET_SCALE: f32 = 0.82;
+const POCKET_WARNING: Color32 = Color32::from_rgb(0xFF, 0xB8, 0x70);
 const TURN_PER_SECOND: f32 = 70.0;
 const PULSE_SECONDS: f32 = 0.55;
 /// Con clics más seguidos que esto, las ondas se pisarían unas a otras.
@@ -38,6 +44,16 @@ pub fn start_problem(controller: &Controller, config: &Config) -> Option<StartEr
     }
 }
 
+/// Lo que necesita el botón para dibujarse.
+#[derive(Clone, Copy)]
+pub struct Scene<'a> {
+    pub t: &'a Texts,
+    pub controller: &'a Controller,
+    pub config: &'a Config,
+    /// Segundos que faltan para fijar el punto, si se está eligiendo.
+    pub picking: Option<u32>,
+}
+
 impl RunPanel {
     pub fn new(animate: bool) -> Self {
         Self {
@@ -47,29 +63,31 @@ impl RunPanel {
         }
     }
 
-    /// `picking` son los segundos que faltan para fijar el punto, si se está eligiendo.
-    pub fn show(
+    /// Dibuja el botón y lo atiende. Devuelve el estado y si se puede iniciar.
+    fn dial(
         &mut self,
         ui: &mut egui::Ui,
-        rect: Rect,
-        t: &Texts,
-        controller: &Controller,
-        config: &Config,
-        picking: Option<u32>,
-    ) {
+        center: Pos2,
+        scale: f32,
+        scene: &Scene,
+    ) -> (Stats, bool) {
+        let Scene {
+            t,
+            controller,
+            config,
+            picking,
+        } = *scene;
         let stats = controller.stats();
         self.rate.update(&stats);
         if self.animate {
             self.motion.update(ui.ctx(), &stats);
         }
         let active = if self.animate {
-            let id = ui.id().with("en marcha");
+            let id = egui::Id::new("en marcha");
             ui.ctx().animate_bool_with_time(id, stats.running, 0.2)
         } else {
             f32::from(stats.running)
         };
-        ui.painter().rect_filled(rect, 0.0, NAVY);
-        let center = Pos2::new(rect.center().x, rect.top() + 40.0 + dial::SIZE / 2.0);
 
         let registered = controller.registered();
         let (key, works) = if stats.running {
@@ -96,6 +114,7 @@ impl RunPanel {
             turn: self.motion.turn,
             progress: progress(config, &stats),
             pulse: self.motion.pulse(),
+            scale,
         }
         .show(ui, center);
         if pressed && stats.running {
@@ -103,6 +122,46 @@ impl RunPanel {
         } else if pressed {
             let _ = controller.start();
         }
+        (stats, ready)
+    }
+
+    /// Modo bolsillo: el botón y, debajo, cuánto falta para el siguiente clic.
+    pub fn show_pocket(&mut self, ui: &mut egui::Ui, rect: Rect, scene: &Scene) {
+        ui.painter().rect_filled(rect, 0.0, NAVY);
+        let (stats, _) = self.dial(ui, rect.min + POCKET_CENTER, POCKET_SCALE, scene);
+        let t = scene.t;
+        let problem = start_problem(scene.controller, scene.config).is_some()
+            || matches!(stats.end, Some(End::Failed(_)));
+        let (text, color) = if stats.running {
+            let text = match seconds_left(&stats) {
+                Some(left) => t.countdown(left),
+                None => t.speed_text(&scene.config.speed),
+            };
+            (text, ICE)
+        } else if problem {
+            (t.pocket_problem.to_owned(), POCKET_WARNING)
+        } else if stats.end == Some(End::Finished) {
+            (t.finished.to_owned(), ON_NAVY_MUTED)
+        } else {
+            (t.speed_text(&scene.config.speed), ON_NAVY_MUTED)
+        };
+        let at = Pos2::new(rect.center().x, rect.bottom() - 20.0);
+        let font = theme::regular(14.0);
+        ui.painter()
+            .text(at, Align2::CENTER_CENTER, text, font, color);
+    }
+
+    pub fn show(&mut self, ui: &mut egui::Ui, rect: Rect, scene: &Scene) {
+        ui.painter().rect_filled(rect, 0.0, NAVY);
+        let center = rect.min + CENTER;
+        let (stats, ready) = self.dial(ui, center, 1.0, scene);
+        let Scene {
+            t,
+            controller,
+            config,
+            picking,
+        } = *scene;
+        let registered = controller.registered();
 
         let painter = ui.painter();
         let line = |y: f32, text: String, font, color| {
@@ -125,12 +184,8 @@ impl RunPanel {
         );
         line(292.0, count, theme::strong(24.0), ICE);
         let mut time = clock(stats.elapsed.as_secs());
-        let countdown = stats.turn.filter(|(last, next)| {
-            stats.running && next.saturating_sub(*last) >= 2 * MIN_COUNTDOWN
-        });
-        if let Some((_, next)) = countdown {
-            let left = next.saturating_sub(stats.elapsed).as_secs_f32().ceil();
-            time = format!("{time}   {} {left:.0} s", t.next_in);
+        if let Some(left) = seconds_left(&stats) {
+            time = format!("{time}   {} {left} s", t.next_in);
         } else if let Some(rate) = self.rate.value().filter(|_| stats.running) {
             time = format!("{time}   {} {}", t.decimal(rate, 1), t.per_second);
         }
@@ -151,6 +206,13 @@ impl RunPanel {
             painter.galley(text_at, galley, ON_NAVY_MUTED);
         }
     }
+}
+
+/// Segundos hasta el siguiente clic, si la espera es lo bastante larga para leerlos.
+fn seconds_left(stats: &Stats) -> Option<u64> {
+    let (last, next) = stats.turn.filter(|_| stats.running)?;
+    let left = next.saturating_sub(stats.elapsed);
+    (next.saturating_sub(last) >= 2 * MIN_COUNTDOWN).then(|| left.as_millis().div_ceil(1000) as u64)
 }
 
 fn progress(config: &Config, stats: &Stats) -> Option<f32> {
