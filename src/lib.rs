@@ -10,3 +10,4 @@ pub mod i18n;
 pub mod input;
 pub mod system;
 pub mod ui;
+pub mod updater;

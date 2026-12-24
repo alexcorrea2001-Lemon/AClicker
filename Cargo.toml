@@ -1,6 +1,6 @@
 [package]
 name = "aclicker"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.95"
 description = "Autoclicker ligero y portable para Windows 10 y 11"
@@ -19,6 +19,7 @@ egui = { version = "0.34", default-features = false, features = ["default_fonts"
 egui_software_backend = { path = "vendor/egui_software_backend" }
 fastrand = "2.4"
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 toml = "0.9"
 
 [dependencies.windows-sys]
@@ -28,6 +29,7 @@ features = [
     "Win32_Globalization",
     "Win32_Graphics_Gdi",
     "Win32_Security",
+    "Win32_Networking_WinHttp",
     "Win32_System_LibraryLoader",
     "Win32_System_Threading",
     "Win32_UI_Input_KeyboardAndMouse",

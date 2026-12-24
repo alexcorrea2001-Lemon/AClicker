@@ -10,7 +10,7 @@ use crate::i18n::Texts;
 use crate::input::mouse;
 
 const PICK_DELAY: Duration = Duration::from_secs(3);
-const GAP: f32 = 14.0;
+const GAP: f32 = 24.0;
 
 #[derive(Default)]
 pub struct ClickForm {

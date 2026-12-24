@@ -21,8 +21,9 @@ use crate::controller::Controller;
 use crate::i18n::{self, Texts};
 use crate::system;
 use crate::system::tray::{self, Command, Menu, Tray};
+use crate::updater::{Status, Updater};
 
-const SIZE: egui::Vec2 = egui::vec2(660.0, 412.0);
+const SIZE: egui::Vec2 = egui::vec2(660.0, 456.0);
 const MARGIN: f32 = 24.0;
 /// Espacio inferior para los avisos y el botón de Ajustes.
 const FOOTER: f32 = 58.0;
@@ -72,6 +73,7 @@ struct App {
     run: run_panel::RunPanel,
     form: click_form::ClickForm,
     settings: settings_panel::SettingsPanel,
+    updater: Updater,
     tray: Option<Tray>,
     /// Icono al que avisar de los cambios de estado; 0 si no lo hay.
     tray_id: Arc<AtomicIsize>,
@@ -85,6 +87,11 @@ impl App {
         let repaint = ctx.clone();
         let tray_id = Arc::new(AtomicIsize::new(0));
         let icon = tray_id.clone();
+        let updater = Updater::default();
+        if config.check_updates {
+            let repaint = ctx.clone();
+            updater.check(move || repaint.request_repaint());
+        }
         Self {
             controller: Controller::new(config, move || {
                 repaint.request_repaint();
@@ -101,6 +108,7 @@ impl App {
             run: run_panel::RunPanel::new(system::animations_enabled()),
             form: Default::default(),
             settings: Default::default(),
+            updater,
             tray: None,
             tray_id,
             quitting: Arc::default(),
@@ -178,7 +186,11 @@ impl App {
                 }
                 View::Settings => {
                     let (config, store) = (&mut self.config, &mut self.store);
-                    self.settings.show(ui, t, &self.controller, config, store);
+                    // Si hay varios avisos a la vez, lo que no quepa se alcanza desplazando.
+                    egui::ScrollArea::vertical().show(ui, |ui| {
+                        let (settings, updater) = (&mut self.settings, &self.updater);
+                        settings.show(ui, t, &self.controller, config, store, updater);
+                    });
                 }
             }
         });
@@ -221,6 +233,12 @@ impl App {
             widgets::note(ui, t.start_error(error));
         } else if let Some(End::Failed(failure)) = stats.end {
             widgets::note(ui, t.failure(failure));
+        } else if let Status::Available(found) = self.updater.status() {
+            if ui.button(t.see_update).clicked() {
+                system::open_page(&found.page());
+            }
+            let text = format!("{} {found}", t.update_available);
+            widgets::note_in(ui, &text, theme::palette(ui).text);
         }
     }
 }

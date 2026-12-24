@@ -2,7 +2,7 @@
 
 # AClicker
 
-Autoclicker ligero y portable para Windows 10 y 11. Un solo archivo, sin instalación y sin conexión a Internet.
+Autoclicker ligero y portable para Windows 10 y 11. Un solo archivo, sin instalación. Funciona sin conexión a Internet.
 
 > **Versión preliminar.** Funciona, pero todavía se ha probado en pocos equipos. Si algo falla, abre una
 > [incidencia](https://github.com/alexcorrea2001-Lemon/AClicker/issues).
@@ -17,6 +17,7 @@ Autoclicker ligero y portable para Windows 10 y 11. Un solo archivo, sin instala
 - Clic donde esté el cursor o en un punto fijo.
 - Atajos globales configurables: uno para iniciar y otro para detener al momento.
 - Puede quedarse en la bandeja del sistema, junto al reloj.
+- Avisa de versiones nuevas si se lo pides. Nunca descarga nada por su cuenta.
 - Español e inglés, con tema claro y oscuro.
 - No deja archivos junto al programa. Si lo quieres llevar en un USB, puede guardar ahí tus preferencias.
 
@@ -53,8 +54,6 @@ Más detalles en el [manual](docs/MANUAL.md) y en las [preguntas frecuentes](doc
 - [Cómo contribuir](CONTRIBUTING.md)
 - [Cambios](CHANGELOG.md)
 - [Requisitos del proyecto](PROJECT.md) y [diseño de la versión básica](docs/superpowers/specs/2026-12-23-version-basica-design.md)
-
-Pendiente para próximas versiones: aviso de actualizaciones.
 
 ## Licencia
 

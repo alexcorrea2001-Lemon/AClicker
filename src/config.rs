@@ -285,6 +285,8 @@ pub struct Config {
     pub theme: Theme,
     pub language: Language,
     pub on_close: OnClose,
+    /// Buscar versiones nuevas al abrir. Sin esto, AClicker solo se conecta si se le pide.
+    pub check_updates: bool,
     pub speed: Speed,
     pub repeat: Repeat,
     pub position: Position,

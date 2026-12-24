@@ -174,8 +174,12 @@ pub fn warning(ui: &mut egui::Ui, text: &str) {
 
 /// Aviso en el espacio que queda a la izquierda de los botones inferiores, a su misma altura.
 pub fn note(ui: &mut egui::Ui, text: &str) {
-    let space = ui.available_rect_before_wrap();
     let color = palette(ui).warning;
+    note_in(ui, text, color);
+}
+
+pub fn note_in(ui: &mut egui::Ui, text: &str, color: Color32) {
+    let space = ui.available_rect_before_wrap();
     let width = space.width() - 8.0;
     let galley = ui
         .painter()

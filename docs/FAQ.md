@@ -14,7 +14,9 @@ El resultado debe coincidir con el del archivo `AClicker.exe.sha256` publicado j
 **¿Mi antivirus lo marca?** Puede pasar con cualquier programa que controla el ratón. El código está a la vista y puedes
 [compilarlo tú](COMPILATION.md).
 
-**¿Se conecta a Internet o envía datos?** No.
+**¿Se conecta a Internet o envía datos?** Solo para buscar versiones nuevas, cuando pulsas el botón o si activas la
+búsqueda al abrir. Entonces pregunta a GitHub por las versiones publicadas. GitHub ve tu dirección IP, como en cualquier
+visita a su web, y la versión de AClicker. No se envía nada más. Para todo lo demás funciona sin conexión.
 
 **¿Necesita permisos de administrador?** No, salvo para hacer clic en programas abiertos como administrador.
 

@@ -54,7 +54,7 @@ impl RunPanel {
         let stats = controller.stats();
         self.rate.update(&stats);
         ui.painter().rect_filled(rect, 0.0, NAVY);
-        let center = Pos2::new(rect.center().x, rect.top() + 26.0 + dial::SIZE / 2.0);
+        let center = Pos2::new(rect.center().x, rect.top() + 36.0 + dial::SIZE / 2.0);
 
         let registered = controller.registered();
         let (key, works) = if stats.running {
@@ -105,18 +105,18 @@ impl RunPanel {
             (false, None) if ready => (t.ready, ON_NAVY_MUTED),
             (false, None) => (t.stopped, ON_NAVY_MUTED),
         };
-        line(236.0, state.into(), theme::regular(14.0), color);
+        line(252.0, state.into(), theme::regular(14.0), color);
         let count = format!(
             "{} {}",
             t.grouped(stats.clicks),
             t.clicks_unit(stats.clicks)
         );
-        line(264.0, count, theme::strong(24.0), ICE);
+        line(281.0, count, theme::strong(24.0), ICE);
         let mut time = clock(stats.elapsed.as_secs());
         if let Some(rate) = self.rate.value().filter(|_| stats.running) {
             time = format!("{time}   {} {}", t.decimal(rate, 1), t.per_second);
         }
-        line(291.0, time, theme::regular(14.0), ON_NAVY_MUTED);
+        line(309.0, time, theme::regular(14.0), ON_NAVY_MUTED);
 
         // En marcha, la tecla para detener ya está en el botón.
         if registered.stop && !stats.running {

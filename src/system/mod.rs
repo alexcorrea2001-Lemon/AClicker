@@ -10,9 +10,10 @@ use windows_sys::Win32::Foundation::{
 };
 use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
 use windows_sys::Win32::System::Threading::CreateMutexW;
+use windows_sys::Win32::UI::Shell::ShellExecuteW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     FindWindowW, IsIconic, MB_ICONERROR, MessageBoxW, PostMessageW, SPI_GETCLIENTAREAANIMATION,
-    SW_HIDE, SW_RESTORE, SW_SHOW, SetForegroundWindow, ShowWindow, ShowWindowAsync,
+    SW_HIDE, SW_RESTORE, SW_SHOW, SW_SHOWNORMAL, SetForegroundWindow, ShowWindow, ShowWindowAsync,
     SystemParametersInfoW, WM_CLOSE,
 };
 
@@ -100,7 +101,24 @@ pub fn close_window() {
     unsafe { PostMessageW(main_window(), WM_CLOSE, 0, 0) };
 }
 
-fn wide(text: &str) -> Vec<u16> {
+/// Abre una página en el navegador del usuario.
+pub fn open_page(url: &str) {
+    debug_assert!(url.starts_with("https://"));
+    let (verb, url) = (wide("open"), wide(url));
+    // SAFETY: los textos terminan en cero y viven durante la llamada.
+    unsafe {
+        ShellExecuteW(
+            null_mut(),
+            verb.as_ptr(),
+            url.as_ptr(),
+            null(),
+            null(),
+            SW_SHOWNORMAL,
+        )
+    };
+}
+
+pub(crate) fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain([0]).collect()
 }
 

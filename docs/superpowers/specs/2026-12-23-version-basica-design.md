@@ -156,3 +156,9 @@ El cálculo de tiempos y la configuración tendrán pruebas automáticas. Las co
 - **Bandeja** [tuya]: opcional, en Ajustes, «Al cerrar». Al principio, cerrar sale del todo.
 - **Barra de tareas** [propuesta]: con la bandeja activada y la posición en el cursor, no se hace clic sobre ella.
 - **Inicio con Windows** [tuya]: descartado.
+
+## 11. Versión 0.3.0 (24 de diciembre de 2026)
+
+- **Actualizaciones** [tuya]: solo avisar. Se consulta la lista de versiones de GitHub por HTTPS y se abre la página de descarga. No se descarga nada, así que no hace falta firma digital.
+- **Búsqueda al abrir** [tuya]: opcional y desactivada al principio.
+- **Qué cuenta como versión** [propuesta]: solo etiquetas `v1.2.3`. Las que llevan sufijo, como `-beta`, no se ofrecen.

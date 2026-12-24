@@ -99,8 +99,12 @@ Para volver a los valores iniciales, cierra AClicker y borra `aclicker.toml`. **
 
 ## Actualizaciones
 
-Esta versión no busca actualizaciones ni se conecta a Internet. Las versiones nuevas aparecen en
-[GitHub Releases](https://github.com/alexcorrea2001-Lemon/AClicker/releases).
+En **Ajustes**, junto a tu versión, pulsa **Buscar nueva**. Si hay una versión más reciente, **Ver** abre su página de
+descarga en el navegador. AClicker no descarga ni instala nada por su cuenta: para actualizar, ciérralo y sustituye el
+.exe por el nuevo. Tus preferencias se conservan.
+
+**Buscar al abrir** lo comprueba cada vez que abres el programa. Viene desactivado, y con él así AClicker solo se conecta
+a Internet cuando pulsas el botón.
 
 ## Solución de problemas
 
@@ -117,3 +121,7 @@ posición. Conéctalo o elige otro punto.
 
 **«El archivo de configuración estaba dañado».** Se usan los valores iniciales y el archivo anterior queda en
 `aclicker.toml.bak`.
+
+**«No se ha podido comprobar».** No hay conexión, GitHub no responde o la red bloquea el acceso a `api.github.com`. Puedes
+mirar las versiones en [Releases](https://github.com/alexcorrea2001-Lemon/AClicker/releases). El resto del programa
+funciona igual.
