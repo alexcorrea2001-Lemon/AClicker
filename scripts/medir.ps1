@@ -55,6 +55,23 @@ function Marco($p) {
     return $r
 }
 
+# Cuántas imágenes distintas se ven en una serie de capturas seguidas.
+function Contar-Imagenes($p, [int]$capturas) {
+    $r = Marco $p
+    $b = New-Object Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)
+    $g = [Drawing.Graphics]::FromImage($b)
+    $vistas = @{}
+    foreach ($i in 1..$capturas) {
+        $g.CopyFromScreen($r.L, $r.T, 0, 0, $b.Size)
+        $m = New-Object IO.MemoryStream
+        $b.Save($m, [Drawing.Imaging.ImageFormat]::Bmp)
+        $vistas[(Get-FileHash -InputStream ([IO.MemoryStream]::new($m.ToArray()))).Hash] = 1
+        Start-Sleep -Milliseconds 40
+    }
+    $g.Dispose(); $b.Dispose()
+    return $vistas.Count
+}
+
 function Capturar($p, [string]$nombre) {
     [Win]::SetForegroundWindow($p.MainWindowHandle) | Out-Null
     Start-Sleep -Milliseconds 500
@@ -93,8 +110,13 @@ Cerrar $p
 # En marcha, con la animación. Porcentaje de un solo núcleo, que es lo que importa al dibujar.
 $p = Abrir "language = `"es`"`n[speed]`ninterval_ms = 2000`n"
 [Win]::SetCursorPos(5, 5) | Out-Null
+$quieta = Contar-Imagenes $p 10
 Tecla 0x75
 $marcha = Medir-Cpu $p 10
+$movida = Contar-Imagenes $p 10
+if ($quieta -ne 1) { throw "La ventana se redibuja en reposo ($quieta imágenes de 10)" }
+if ($movida -lt 8) { throw "La animación no se mueve ($movida imágenes de 10)" }
+Write-Host "Animación: $movida imágenes distintas de 10 en marcha, $quieta en reposo"
 Tecla 0x77
 Cerrar $p
 $filas = @(

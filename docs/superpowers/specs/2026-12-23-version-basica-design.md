@@ -162,3 +162,4 @@ El cálculo de tiempos y la configuración tendrán pruebas automáticas. Las co
 - **Actualizaciones** [tuya]: solo avisar. Se consulta la lista de versiones de GitHub por HTTPS y se abre la página de descarga. No se descarga nada, así que no hace falta firma digital.
 - **Búsqueda al abrir** [tuya]: opcional y desactivada al principio.
 - **Qué cuenta como versión** [propuesta]: solo etiquetas `v1.2.3`. Las que llevan sufijo, como `-beta`, no se ofrecen.
+- **Ventana** [tuya]: paneles rediseñados y animación fluida. Pestañas en lugar de botones para cambiar de panel, opciones en grupos y anillos a 60 fotogramas por segundo solo mientras hay movimiento.

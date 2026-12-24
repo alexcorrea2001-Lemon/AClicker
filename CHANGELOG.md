@@ -10,6 +10,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 
 - Aviso de versiones nuevas. En Ajustes, **Buscar nueva** pregunta a GitHub y, si la hay, **Ver** abre su página de
   descarga. También puede buscar al abrir el programa; viene desactivado.
+- Con esperas largas entre clics, el anillo se llena hasta el siguiente y se indica cuánto falta.
+- La velocidad elegida se muestra también por segundo, por minuto o por hora.
+
+### Cambiado
+
+- Ventana reorganizada en dos pestañas, **Clics** y **Ajustes**, con las opciones agrupadas.
+- Los anillos giran de forma continua y cada clic se ve como una onda. Si en Windows tienes desactivadas las
+  animaciones, no se mueven.
 
 ## [0.2.0] - 2026-12-24
 

@@ -95,11 +95,12 @@ Para llevar AClicker en un USB con tus preferencias, abre **Ajustes** y activa *
 `aclicker.toml` pasa a estar al lado de `AClicker.exe`: copia los dos. Al desactivar la opción, el archivo vuelve a tu
 carpeta de usuario y no queda nada junto al programa.
 
-Para volver a los valores iniciales, cierra AClicker y borra `aclicker.toml`. **Ajustes** indica dónde está.
+Para volver a los valores iniciales, cierra AClicker y borra `aclicker.toml`. En **Ajustes**, deja el
+ratón sobre el texto que hay bajo **Guardar junto al programa** para ver dónde está.
 
 ## Actualizaciones
 
-En **Ajustes**, junto a tu versión, pulsa **Buscar nueva**. Si hay una versión más reciente, **Ver** abre su página de
+En la pestaña **Ajustes**, junto a tu versión, pulsa **Buscar nueva**. Si hay una versión más reciente, **Ver** abre su página de
 descarga en el navegador. AClicker no descarga ni instala nada por su cuenta: para actualizar, ciérralo y sustituye el
 .exe por el nuevo. Tus preferencias se conservan.
 
