@@ -16,3 +16,4 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 - Intervalos en segundos, con decimales.
 - Logotipo e icono de la aplicación.
 - Manual, preguntas frecuentes e instrucciones de compilación.
+- Ventana nueva a partir del logotipo: los anillos son el botón de iniciar y muestran el avance.

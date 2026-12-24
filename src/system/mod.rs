@@ -7,7 +7,8 @@ use windows_sys::Win32::Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastE
 use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
 use windows_sys::Win32::System::Threading::CreateMutexW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, IsIconic, MB_ICONERROR, MessageBoxW, SW_RESTORE, SetForegroundWindow, ShowWindow,
+    FindWindowW, IsIconic, MB_ICONERROR, MessageBoxW, SPI_GETCLIENTAREAANIMATION, SW_RESTORE,
+    SetForegroundWindow, ShowWindow, SystemParametersInfoW,
 };
 
 /// Título de la ventana. Sirve también para encontrarla desde una segunda copia.
@@ -20,6 +21,14 @@ const LANG_SPANISH: u16 = 0x0a;
 pub fn system_is_spanish() -> bool {
     // SAFETY: sin punteros. Los 10 bits bajos son el idioma principal.
     unsafe { GetUserDefaultUILanguage() & 0x3ff == LANG_SPANISH }
+}
+
+/// Falso si el usuario ha desactivado las animaciones en Windows.
+pub fn animations_enabled() -> bool {
+    let mut on = 1i32;
+    // SAFETY: Windows escribe un BOOL en `on`, que vive durante la llamada.
+    unsafe { SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, (&raw mut on).cast(), 0) };
+    on != 0
 }
 
 /// Carpeta de datos del usuario, para cuando no se puede escribir junto al ejecutable.

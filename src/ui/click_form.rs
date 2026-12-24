@@ -1,0 +1,132 @@
+//! Panel derecho: cómo, cuánto y dónde hacer clic.
+
+use std::time::{Duration, Instant};
+
+use super::widgets::{decimal, detail, hint, interval, row, segmented, whole};
+use crate::config::{
+    Button, Config, MAX_COUNT, MAX_CPS, MIN_CPS, PositionMode, RepeatMode, SpeedMode,
+};
+use crate::i18n::Texts;
+use crate::input::mouse;
+
+const PICK_DELAY: Duration = Duration::from_secs(3);
+const GAP: f32 = 14.0;
+
+#[derive(Default)]
+pub struct ClickForm {
+    /// Momento en que se guardará la posición del cursor como punto fijo.
+    pick_at: Option<Instant>,
+}
+
+impl ClickForm {
+    /// Segundos que faltan para fijar el punto. Al llegar a cero, lo guarda.
+    pub fn picking(&mut self, ctx: &egui::Context, config: &mut Config) -> Option<u32> {
+        let at = self.pick_at?;
+        let left = at.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            self.pick_at = None;
+            if let Some(point) = mouse::cursor() {
+                config.position.point = Some(point);
+            }
+            return None;
+        }
+        ctx.request_repaint_after(Duration::from_millis(100));
+        Some(left.as_secs_f32().ceil() as u32)
+    }
+
+    pub fn show(&mut self, ui: &mut egui::Ui, t: &Texts, config: &mut Config) {
+        row(ui, t.click, |ui| {
+            let options = [
+                (Button::Left, t.left),
+                (Button::Right, t.right),
+                (Button::Middle, t.middle),
+            ];
+            segmented(ui, "clic", &mut config.button, &options);
+        });
+        ui.add_space(GAP);
+
+        let speed = &mut config.speed;
+        row(ui, t.speed, |ui| {
+            let options = [
+                (SpeedMode::Interval, t.interval),
+                (SpeedMode::Cps, t.cps),
+                (SpeedMode::Random, t.random),
+            ];
+            segmented(ui, "velocidad", &mut speed.mode, &options);
+            detail(ui, |ui| match speed.mode {
+                SpeedMode::Interval => {
+                    ui.label(t.every);
+                    interval(ui, t, &mut speed.interval_ms);
+                    ui.label(if speed.interval_ms == 1000 {
+                        t.second
+                    } else {
+                        t.seconds
+                    });
+                }
+                SpeedMode::Cps => {
+                    decimal(ui, t, &mut speed.cps, MIN_CPS..=MAX_CPS, 2);
+                    ui.label(t.clicks_per_second);
+                }
+                SpeedMode::Random => {
+                    ui.label(t.between);
+                    interval(ui, t, &mut speed.min_ms);
+                    ui.label(t.and);
+                    interval(ui, t, &mut speed.max_ms);
+                    ui.label(t.seconds);
+                }
+            });
+        });
+        ui.add_space(GAP);
+
+        let repeat = &mut config.repeat;
+        row(ui, t.repeat, |ui| {
+            let options = [
+                (RepeatMode::Infinite, t.infinite),
+                (RepeatMode::Duration, t.for_time),
+                (RepeatMode::Count, t.for_count),
+            ];
+            segmented(ui, "repetir", &mut repeat.mode, &options);
+            detail(ui, |ui| match repeat.mode {
+                RepeatMode::Infinite => hint(ui, t.until_stopped),
+                RepeatMode::Duration => {
+                    let total = repeat.seconds;
+                    let (mut h, mut m, mut s) = (total / 3600, total / 60 % 60, total % 60);
+                    whole(ui, 48.0, &mut h, 0..=999);
+                    ui.label("h");
+                    whole(ui, 40.0, &mut m, 0..=59);
+                    ui.label("min");
+                    whole(ui, 40.0, &mut s, 0..=59);
+                    ui.label("s");
+                    repeat.seconds = h * 3600 + m * 60 + s;
+                }
+                RepeatMode::Count => {
+                    whole(ui, 96.0, &mut repeat.count, 1..=MAX_COUNT);
+                    ui.label(t.clicks_unit(repeat.count));
+                }
+            });
+        });
+        ui.add_space(GAP);
+
+        let position = &mut config.position;
+        row(ui, t.position, |ui| {
+            let options = [
+                (PositionMode::Cursor, t.cursor),
+                (PositionMode::Fixed, t.fixed),
+            ];
+            segmented(ui, "posicion", &mut position.mode, &options);
+            detail(ui, |ui| match position.mode {
+                PositionMode::Cursor => hint(ui, t.follows_cursor),
+                PositionMode::Fixed => {
+                    match position.point {
+                        Some((x, y)) => ui.label(format!("X {x}   Y {y}")),
+                        None => ui.label(t.not_picked),
+                    };
+                    if ui.button(t.pick).clicked() {
+                        self.pick_at = Some(Instant::now() + PICK_DELAY);
+                        ui.ctx().request_repaint();
+                    }
+                }
+            });
+        });
+    }
+}

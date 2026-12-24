@@ -49,3 +49,13 @@ fn clock_shows_long_runs() {
     assert_eq!(clock(3_723), "1:02:03");
     assert_eq!(clock(360_000), "100:00:00");
 }
+
+#[test]
+fn counts_are_grouped_and_agree() {
+    assert_eq!(ES.grouped(0), "0");
+    assert_eq!(ES.grouped(999), "999");
+    assert_eq!(ES.grouped(1_234_567), "1.234.567");
+    assert_eq!(EN.grouped(12_345), "12,345");
+    assert_eq!(ES.clicks_unit(1), "clic");
+    assert_eq!(ES.clicks_unit(0), "clics");
+}

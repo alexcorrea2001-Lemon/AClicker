@@ -2,8 +2,11 @@
 //!
 //! Es el único módulo que conoce la biblioteca de dibujo. Para cambiarla basta con adaptar [`run`].
 
-mod main_window;
+mod click_form;
+mod dial;
+mod run_panel;
 mod settings_panel;
+mod theme;
 mod widgets;
 
 use std::sync::Arc;
@@ -11,13 +14,16 @@ use std::time::{Duration, Instant};
 
 use egui_software_backend::{SoftwareBackend, SoftwareBackendAppConfiguration};
 
+use crate::clicker::engine::End;
 use crate::config::{Config, Loaded, Store, Theme};
 use crate::controller::Controller;
 use crate::i18n::{self, Texts};
 use crate::system;
 
-const SIZE: egui::Vec2 = egui::vec2(440.0, 452.0);
-const MIN_SIZE: egui::Vec2 = egui::vec2(380.0, 300.0);
+const SIZE: egui::Vec2 = egui::vec2(660.0, 412.0);
+const MARGIN: f32 = 24.0;
+/// Espacio inferior para los avisos y el botón de Ajustes.
+const FOOTER: f32 = 58.0;
 /// Se guarda cuando pasa este tiempo sin cambios, no a cada tecla.
 const SAVE_DELAY: Duration = Duration::from_secs(1);
 /// Con los clics en marcha, los contadores se actualizan cinco veces por segundo.
@@ -33,7 +39,7 @@ pub fn run(loaded: Loaded) -> Result<(), String> {
     let viewport = egui::ViewportBuilder::default()
         .with_title(system::TITLE)
         .with_inner_size(SIZE)
-        .with_min_inner_size(MIN_SIZE)
+        .with_resizable(false)
         .with_maximize_button(false)
         .with_icon(icon);
     let mut settings = SoftwareBackendAppConfiguration::new();
@@ -61,13 +67,14 @@ struct App {
     system_is_spanish: bool,
     applied_theme: Option<Theme>,
     view: View,
-    main: main_window::MainWindow,
+    run: run_panel::RunPanel,
+    form: click_form::ClickForm,
     settings: settings_panel::SettingsPanel,
 }
 
 impl App {
     fn new(ctx: &egui::Context, config: Config, store: Store, damaged: bool) -> Self {
-        widgets::style(ctx);
+        theme::apply(ctx);
         let repaint = ctx.clone();
         Self {
             controller: Controller::new(config, move || repaint.request_repaint()),
@@ -79,7 +86,8 @@ impl App {
             system_is_spanish: system::system_is_spanish(),
             applied_theme: None,
             view: View::Main,
-            main: Default::default(),
+            run: run_panel::RunPanel::new(system::animations_enabled()),
+            form: Default::default(),
             settings: Default::default(),
         }
     }
@@ -110,18 +118,58 @@ impl App {
         self.save_failed = self.store.save(&self.config).is_err();
     }
 
-    fn notices(&mut self, ui: &mut egui::Ui, t: &Texts) {
+    fn right_panel(&mut self, ui: &mut egui::Ui, t: &Texts, editable: bool) {
+        let content = ui.max_rect().shrink(MARGIN);
+        let (form, footer) = content.split_top_bottom_at_y(content.bottom() + MARGIN - FOOTER);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(form), |ui| {
+            match self.view {
+                View::Main => {
+                    ui.add_enabled_ui(editable, |ui| self.form.show(ui, t, &mut self.config));
+                }
+                View::Settings => {
+                    let (config, store) = (&mut self.config, &mut self.store);
+                    self.settings.show(ui, t, &self.controller, config, store);
+                }
+            }
+        });
+        ui.scope_builder(egui::UiBuilder::new().max_rect(footer), |ui| {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                self.footer(ui, t, editable);
+            });
+        });
+    }
+
+    fn footer(&mut self, ui: &mut egui::Ui, t: &Texts, editable: bool) {
+        let (label, other) = match self.view {
+            View::Main => (t.settings, View::Settings),
+            View::Settings => (t.back, View::Main),
+        };
+        let can_switch = editable || self.view == View::Settings;
+        if ui
+            .add_enabled(can_switch, egui::Button::new(label))
+            .clicked()
+        {
+            self.settings.leave(&self.controller);
+            self.view = other;
+        }
+        // Un aviso cada vez. Los que piden confirmación van primero.
         for (show, text) in [
             (&mut self.damaged, t.damaged),
             (&mut self.save_failed, t.not_saved),
         ] {
             if *show {
-                widgets::warning(ui, text);
-                if ui.button(t.accept).clicked() {
-                    *show = false;
-                }
-                ui.separator();
+                *show = !ui.button(t.accept).clicked();
+                return widgets::note(ui, text);
             }
+        }
+        let stats = self.controller.stats();
+        if self.view == View::Settings || stats.running {
+            return;
+        }
+        if let Some(error) = run_panel::start_problem(&self.controller, &self.config) {
+            widgets::note(ui, t.start_error(error));
+        } else if let Some(End::Failed(failure)) = stats.end {
+            widgets::note(ui, t.failure(failure));
         }
     }
 }
@@ -133,33 +181,17 @@ impl egui_software_backend::App for App {
         let t = self.texts();
         let before = self.config;
 
-        egui::Frame::central_panel(ui.style())
-            .inner_margin(egui::Margin::symmetric(16, 12))
-            .show(ui, |ui| {
-                egui::ScrollArea::vertical()
-                    .auto_shrink(false)
-                    .show(ui, |ui| {
-                        self.notices(ui, t);
-                        match self.view {
-                            View::Main => {
-                                if self.main.show(ui, t, &self.controller, &mut self.config) {
-                                    self.view = View::Settings;
-                                }
-                            }
-                            View::Settings => {
-                                if self.settings.show(
-                                    ui,
-                                    t,
-                                    &self.controller,
-                                    &mut self.config,
-                                    &mut self.store,
-                                ) {
-                                    self.view = View::Main;
-                                }
-                            }
-                        }
-                    });
-            });
+        let picking = self.form.picking(&ctx, &mut self.config);
+        let editable = !self.controller.stats().running && picking.is_none();
+        let window = ui.max_rect();
+        let (left, right) = window.split_left_right_at_x(window.left() + run_panel::WIDTH);
+        let background = theme::palette(ui).background;
+        ui.painter().rect_filled(right, 0.0, background);
+        self.run
+            .show(ui, left, t, &self.controller, &self.config, picking);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(right), |ui| {
+            self.right_panel(ui, t, editable);
+        });
 
         if self.config != before {
             self.controller.set_config(self.config);

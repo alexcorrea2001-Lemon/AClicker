@@ -11,7 +11,6 @@ public static class Win {
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
-  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
   [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int s);
 }
 "@
@@ -52,9 +51,9 @@ function Capturar($p, [string]$nombre) {
     $g.Dispose(); $b.Dispose()
 }
 
-function Pulsar($p, [int]$desdeDerecha, [int]$desdeArriba) {
+function Pulsar($p, [int]$desdeDerecha, [int]$desdeAbajo) {
     $r = Marco $p
-    [Win]::SetCursorPos($r.R - $desdeDerecha, $r.T + $desdeArriba) | Out-Null
+    [Win]::SetCursorPos($r.R - $desdeDerecha, $r.B - $desdeAbajo) | Out-Null
     Start-Sleep -Milliseconds 200
     [Win]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Win]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
     Start-Sleep -Milliseconds 500
@@ -85,7 +84,7 @@ if ($env:GITHUB_STEP_SUMMARY) { $filas | Add-Content $env:GITHUB_STEP_SUMMARY }
 # Capturas para el README y el manual
 $p = Abrir "language = `"es`"`ntheme = `"light`"`n"
 Capturar $p "principal-claro"
-Pulsar $p 50 58
+Pulsar $p 58 42
 Capturar $p "ajustes"
 Cerrar $p
 $p = Abrir "language = `"es`"`ntheme = `"dark`"`n[speed]`nmode = `"random`"`n[repeat]`nmode = `"count`"`ncount = 500`n[position]`nmode = `"fixed`"`npoint = [640, 360]`n"

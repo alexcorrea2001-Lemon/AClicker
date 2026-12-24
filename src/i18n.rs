@@ -8,6 +8,7 @@ pub struct Texts {
     pub decimal_comma: bool,
 
     pub stopped: &'static str,
+    pub ready: &'static str,
     pub running: &'static str,
     pub finished: &'static str,
     pub start: &'static str,
@@ -31,20 +32,21 @@ pub struct Texts {
 
     pub repeat: &'static str,
     pub infinite: &'static str,
+    pub until_stopped: &'static str,
     pub for_time: &'static str,
     pub for_count: &'static str,
-    pub clicks_unit: &'static str,
+    pub one_click: &'static str,
+    pub many_clicks: &'static str,
 
     pub position: &'static str,
     pub cursor: &'static str,
+    pub follows_cursor: &'static str,
     pub fixed: &'static str,
     pub pick: &'static str,
     pub picking: &'static str,
     pub not_picked: &'static str,
 
-    pub clicks: &'static str,
-    pub time: &'static str,
-    pub real_speed: &'static str,
+    pub per_second: &'static str,
     pub emergency: &'static str,
 
     pub settings: &'static str,
@@ -87,6 +89,7 @@ pub static ES: Texts = Texts {
     decimal_comma: true,
 
     stopped: "Detenido",
+    ready: "Listo para empezar",
     running: "En marcha",
     finished: "Terminado",
     start: "Iniciar",
@@ -110,20 +113,21 @@ pub static ES: Texts = Texts {
 
     repeat: "Repetir",
     infinite: "Sin límite",
+    until_stopped: "Hasta que lo detengas",
     for_time: "Tiempo",
     for_count: "Cantidad",
-    clicks_unit: "clics",
+    one_click: "clic",
+    many_clicks: "clics",
 
     position: "Posición",
-    cursor: "Donde esté el cursor",
+    cursor: "En el cursor",
+    follows_cursor: "Hace clic donde tengas el ratón",
     fixed: "Punto fijo",
     pick: "Elegir",
-    picking: "Coloca el cursor en el punto…",
+    picking: "Coloca el cursor en el punto",
     not_picked: "Sin elegir",
 
-    clicks: "Clics",
-    time: "Tiempo",
-    real_speed: "Velocidad real",
+    per_second: "por segundo",
     emergency: "Parada de emergencia",
 
     settings: "Ajustes",
@@ -135,13 +139,13 @@ pub static ES: Texts = Texts {
     language: "Idioma",
     hotkeys: "Atajos",
     toggle_hotkey: "Iniciar y detener",
-    emergency_hotkey: "Parada de emergencia",
+    emergency_hotkey: "Emergencia",
     change: "Cambiar",
     cancel: "Cancelar",
     press_key: "Pulsa una tecla…",
     hotkey_in_use: "Otro programa ya usa este atajo. Elige otro.",
-    config_file: "Configuración",
-    portable: "Guardar junto al programa (para llevarlo en un USB)",
+    config_file: "Archivo",
+    portable: "Guardar junto al programa",
 
     damaged: "El archivo de configuración estaba dañado. Se han puesto los valores iniciales y se ha guardado una copia (aclicker.toml.bak).",
     not_saved: "No se ha podido guardar la configuración.",
@@ -166,6 +170,7 @@ pub static EN: Texts = Texts {
     decimal_comma: false,
 
     stopped: "Stopped",
+    ready: "Ready to start",
     running: "Running",
     finished: "Finished",
     start: "Start",
@@ -189,20 +194,21 @@ pub static EN: Texts = Texts {
 
     repeat: "Repeat",
     infinite: "No limit",
+    until_stopped: "Until you stop it",
     for_time: "Time",
     for_count: "Count",
-    clicks_unit: "clicks",
+    one_click: "click",
+    many_clicks: "clicks",
 
     position: "Position",
-    cursor: "Wherever the cursor is",
+    cursor: "At the cursor",
+    follows_cursor: "Clicks wherever your mouse is",
     fixed: "Fixed point",
     pick: "Pick",
-    picking: "Move the cursor to the point…",
+    picking: "Move the cursor to the point",
     not_picked: "Not set",
 
-    clicks: "Clicks",
-    time: "Time",
-    real_speed: "Actual speed",
+    per_second: "per second",
     emergency: "Emergency stop",
 
     settings: "Settings",
@@ -214,13 +220,13 @@ pub static EN: Texts = Texts {
     language: "Language",
     hotkeys: "Hotkeys",
     toggle_hotkey: "Start and stop",
-    emergency_hotkey: "Emergency stop",
+    emergency_hotkey: "Emergency",
     change: "Change",
     cancel: "Cancel",
     press_key: "Press a key…",
     hotkey_in_use: "Another program is using this hotkey. Choose a different one.",
-    config_file: "Settings file",
-    portable: "Save next to the program (to carry it on a USB drive)",
+    config_file: "File",
+    portable: "Save next to the program",
 
     damaged: "The settings file was damaged. Default values are in use and a copy was kept (aclicker.toml.bak).",
     not_saved: "The settings could not be saved.",
@@ -298,6 +304,27 @@ impl Texts {
 }
 
 impl Texts {
+    pub fn clicks_unit(&self, count: u64) -> &'static str {
+        if count == 1 {
+            self.one_click
+        } else {
+            self.many_clicks
+        }
+    }
+
+    /// Separa los millares: `12.345` en español, `12,345` en inglés.
+    pub fn grouped(&self, value: u64) -> String {
+        let digits = value.to_string();
+        let mut text = String::new();
+        for (i, digit) in digits.chars().enumerate() {
+            if i > 0 && (digits.len() - i).is_multiple_of(3) {
+                text.push(if self.decimal_comma { '.' } else { ',' });
+            }
+            text.push(digit);
+        }
+        text
+    }
+
     /// Sin ceros de más y con tres decimales como mucho: `0,1`, `2,5`, `10`.
     pub fn short_decimal(&self, value: f64) -> String {
         let text = self.decimal(value, 3);

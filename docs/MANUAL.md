@@ -17,7 +17,8 @@
 1. Guarda `AClicker.exe` en la carpeta que quieras o en una memoria USB. No hay que instalar nada.
 2. Ábrelo. Windows puede mostrar un aviso porque el programa no tiene un certificado de pago. Comprueba que lo
    has descargado de este repositorio y, si quieres continuar, pulsa **Más información** y **Ejecutar de todas formas**.
-3. Coloca el cursor donde quieras hacer clic y pulsa **F6**. Vuelve a pulsar **F6** para detenerlo.
+3. Coloca el cursor donde quieras hacer clic y pulsa **F6**. Vuelve a pulsar **F6** para detenerlo. También puedes
+   usar el botón redondo: pulsa **Iniciar** y lleva el cursor al sitio.
 
 AClicker nunca empieza a hacer clic al abrirse. Al cerrar la ventana se detiene y sale del todo.
 
@@ -47,7 +48,7 @@ Al terminar se detiene solo y las cifras quedan en pantalla hasta el siguiente i
 
 ## Posición
 
-- **Donde esté el cursor:** hace clic donde lo tengas en cada momento.
+- **En el cursor:** hace clic donde lo tengas en cada momento.
 - **Punto fijo:** pulsa **Elegir**, coloca el cursor en el punto y espera 3 segundos. En cada clic, AClicker lleva el
   cursor a ese punto. Para recuperar el control del ratón, usa F6 o F8.
 
@@ -70,15 +71,15 @@ hasta que elijas otro.
 
 ## Estadísticas
 
-La ventana muestra el estado, los clics hechos, el tiempo y la velocidad real. Se ponen a cero con cada inicio.
+El panel izquierdo muestra el estado, los clics hechos, el tiempo y la velocidad real. Se ponen a cero con cada inicio.
 
 ## Configuración portable
 
 Tus preferencias se guardan solas en la carpeta de datos de tu usuario, `%APPDATA%\AClicker`. Junto al programa no se
 crea ningún archivo.
 
-Para llevar AClicker en un USB con tus preferencias, abre **Ajustes** y marca **Guardar junto al programa**. El archivo
-`aclicker.toml` pasa a estar al lado de `AClicker.exe`: copia los dos. Al desmarcar la opción, el archivo vuelve a tu
+Para llevar AClicker en un USB con tus preferencias, abre **Ajustes** y activa **Guardar junto al programa**. El archivo
+`aclicker.toml` pasa a estar al lado de `AClicker.exe`: copia los dos. Al desactivar la opción, el archivo vuelve a tu
 carpeta de usuario y no queda nada junto al programa.
 
 Para volver a los valores iniciales, cierra AClicker y borra `aclicker.toml`. **Ajustes** indica dónde está.
