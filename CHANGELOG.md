@@ -12,5 +12,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 - Posición actual del cursor o punto fijo.
 - Atajos globales configurables y parada de emergencia.
 - Ventana en español e inglés, con tema claro y oscuro.
-- Configuración portable en `aclicker.toml`.
+- Preferencias en la carpeta del usuario o, si se elige, junto al programa.
+- Intervalos en segundos, con decimales.
+- Logotipo e icono de la aplicación.
 - Manual, preguntas frecuentes e instrucciones de compilación.

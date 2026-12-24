@@ -1,3 +1,5 @@
+<img src="assets/branding/logo-256.png" alt="Logotipo de AClicker" width="96">
+
 # AClicker
 
 Autoclicker ligero y portable para Windows 10 y 11. Un solo archivo, sin instalación y sin conexión a Internet.
@@ -14,7 +16,7 @@ Autoclicker ligero y portable para Windows 10 y 11. Un solo archivo, sin instala
 - Clic donde esté el cursor o en un punto fijo.
 - Atajos globales y parada de emergencia, configurables.
 - Español e inglés, con tema claro y oscuro.
-- Preferencias guardadas junto al programa, para llevarlo en una memoria USB.
+- No deja archivos junto al programa. Si lo quieres llevar en un USB, puede guardar ahí tus preferencias.
 
 <details>
 <summary>Más capturas</summary>

@@ -152,7 +152,7 @@ impl egui_software_backend::App for App {
                                     t,
                                     &self.controller,
                                     &mut self.config,
-                                    &self.store,
+                                    &mut self.store,
                                 ) {
                                     self.view = View::Main;
                                 }

@@ -30,9 +30,9 @@ siendo el clic principal.
 
 | Modo | Qué indicas | Límites |
 |---|---|---|
-| **Intervalo** | Milisegundos entre clics. 100 ms son unos 10 clics por segundo | De 1 ms a 24 horas |
+| **Intervalo** | Segundos entre clics, con decimales. 0,1 segundos son unos 10 clics por segundo | De 0,001 segundos a 24 horas |
 | **CPS** | Clics por segundo. Admite decimales: 0,5 es un clic cada 2 segundos | De 0,01 a 1000 |
-| **Aleatoria** | Un mínimo y un máximo en milisegundos. Todos los valores entre ambos son igual de probables | De 1 ms a 24 horas |
+| **Aleatoria** | Un mínimo y un máximo en segundos. Todos los valores entre ambos son igual de probables | De 0,001 segundos a 24 horas |
 
 La velocidad máxima real depende de Windows y del equipo. Durante la ejecución se muestra la **velocidad real**. Si el
 equipo no da abasto, AClicker no acumula clics atrasados.
@@ -74,12 +74,14 @@ La ventana muestra el estado, los clics hechos, el tiempo y la velocidad real. S
 
 ## Configuración portable
 
-Las preferencias se guardan solas en `aclicker.toml`, junto al programa. Para llevarlas a otro equipo, copia los dos
-archivos.
+Tus preferencias se guardan solas en la carpeta de datos de tu usuario, `%APPDATA%\AClicker`. Junto al programa no se
+crea ningún archivo.
 
-Si en esa carpeta no se puede escribir, se guardan en `%APPDATA%\AClicker`. **Ajustes** indica qué archivo se usa.
+Para llevar AClicker en un USB con tus preferencias, abre **Ajustes** y marca **Guardar junto al programa**. El archivo
+`aclicker.toml` pasa a estar al lado de `AClicker.exe`: copia los dos. Al desmarcar la opción, el archivo vuelve a tu
+carpeta de usuario y no queda nada junto al programa.
 
-Para volver a los valores iniciales, cierra AClicker y borra `aclicker.toml`.
+Para volver a los valores iniciales, cierra AClicker y borra `aclicker.toml`. **Ajustes** indica dónde está.
 
 ## Actualizaciones
 

@@ -57,8 +57,7 @@ fn every_field_survives_a_round_trip() {
         theme: Theme::Dark,
         language: Language::En,
     };
-    let store = load(dir.path(), dir.path()).store;
-    store.save(&c).unwrap();
+    load(dir.path(), dir.path()).store.save(&c).unwrap();
     let again = load(dir.path(), dir.path());
     assert_eq!(again.config, c);
     assert!(!again.damaged);
@@ -168,29 +167,73 @@ fn keys_reserved_by_windows_are_rejected() {
     assert!("Alt+F4".parse::<Hotkey>().is_err());
 }
 
-#[test]
-fn portable_when_the_folder_is_writable() {
-    let (exe, user) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-    let loaded = load(exe.path(), user.path());
-    assert!(loaded.store.portable);
-    assert_eq!(loaded.store.path, exe.path().join("aclicker.toml"));
-    // Abrir el programa no ensucia la carpeta.
-    assert_eq!(fs::read_dir(exe.path()).unwrap().count(), 0);
+fn names(dir: &Path) -> Vec<String> {
+    let entries = fs::read_dir(dir).unwrap();
+    entries
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .collect()
 }
 
 #[test]
-fn read_only_folder_uses_the_user_folder_and_keeps_changes() {
+fn nothing_is_left_beside_the_program_by_default() {
+    let (exe, user) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let user_dir = user.path().join("AClicker");
+    let mut loaded = load(exe.path(), &user_dir);
+    assert!(!loaded.store.portable());
+    assert_eq!(loaded.store.path(), user_dir.join("aclicker.toml"));
+
+    loaded.config.speed.interval_ms = 333;
+    loaded.store.save(&loaded.config).unwrap();
+    assert!(names(exe.path()).is_empty());
+    let again = load(exe.path(), &user_dir);
+    assert_eq!(again.config.speed.interval_ms, 333);
+    assert!(names(exe.path()).is_empty());
+}
+
+#[test]
+fn a_file_beside_the_program_means_portable() {
+    let (exe, user) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    fs::write(exe.path().join("aclicker.toml"), "button = \"right\"").unwrap();
+    fs::write(user.path().join("aclicker.toml"), "button = \"middle\"").unwrap();
+    let loaded = load(exe.path(), user.path());
+    assert!(loaded.store.portable());
+    assert_eq!(loaded.store.path(), exe.path().join("aclicker.toml"));
+    assert_eq!(loaded.config.button, Button::Right);
+}
+
+#[test]
+fn switching_portable_moves_the_file() {
+    let (exe, user) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let mut loaded = load(exe.path(), user.path());
+    loaded.config.speed.interval_ms = 444;
+    loaded.store.save(&loaded.config).unwrap();
+
+    loaded.store.set_portable(true, &loaded.config).unwrap();
+    assert_eq!(names(exe.path()), ["aclicker.toml"]);
+    assert!(names(user.path()).is_empty());
+    let mut loaded = load(exe.path(), user.path());
+    assert!(loaded.store.portable());
+    assert_eq!(loaded.config.speed.interval_ms, 444);
+
+    loaded.store.set_portable(false, &loaded.config).unwrap();
+    assert!(
+        names(exe.path()).is_empty(),
+        "no deja nada junto al programa"
+    );
+    let loaded = load(exe.path(), user.path());
+    assert!(!loaded.store.portable());
+    assert_eq!(loaded.config.speed.interval_ms, 444);
+}
+
+#[test]
+fn a_failed_switch_keeps_the_settings_where_they_were() {
     let dir = tempfile::tempdir().unwrap();
-    let user = dir.path().join("datos").join("AClicker");
-    let exe = unwritable(dir.path());
-
-    let loaded = load(&exe, &user);
-    assert!(!loaded.store.portable);
-    let mut c = loaded.config;
-    c.speed.interval_ms = 333;
-    loaded.store.save(&c).unwrap();
-
-    assert_eq!(load(&exe, &user).config.speed.interval_ms, 333);
+    let user = dir.path().join("datos");
+    let mut loaded = load(&unwritable(dir.path()), &user);
+    loaded.store.save(&loaded.config).unwrap();
+    assert!(loaded.store.set_portable(true, &loaded.config).is_err());
+    assert!(!loaded.store.portable());
+    assert_eq!(names(&user), ["aclicker.toml"]);
 }
 
 #[test]

@@ -143,3 +143,9 @@ El cálculo de tiempos y la configuración tendrán pruebas automáticas. Las co
 
 1. La RAM de la versión sin gráfica en Windows real. Se medirá en la primera versión que funcione y no bloquea el desarrollo.
 2. La cuenta de GitHub donde se publicará. No bloquea el desarrollo.
+
+## 9. Cambios tras la primera prueba (24 de diciembre de 2026)
+
+- **Intervalos en segundos** [tuya]: se muestran y se escriben en segundos, con decimales. El mínimo sigue siendo 1 ms (0,001 segundos).
+- **Sin archivos junto al programa** [tuya]: la configuración se guarda en la carpeta del usuario. Guardarla junto al .exe pasa a ser una opción de Ajustes, desactivada al principio. Sustituye a lo indicado en «Configuración».
+- **Icono y logotipo** [tuya].

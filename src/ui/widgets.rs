@@ -4,7 +4,8 @@ use std::ops::RangeInclusive;
 
 use egui::{Color32, RichText};
 
-use crate::i18n::{Texts, parse_number};
+use crate::config::{MAX_INTERVAL_MS, MIN_INTERVAL_MS};
+use crate::i18n::{Texts, parse_number, to_ms, to_seconds};
 
 const LABEL_WIDTH: f32 = 78.0;
 
@@ -85,21 +86,30 @@ pub fn whole(ui: &mut egui::Ui, value: &mut u64, range: RangeInclusive<u64>) {
     );
 }
 
-pub fn decimal(ui: &mut egui::Ui, t: &Texts, value: &mut f64, range: RangeInclusive<f64>) {
+pub fn decimal(
+    ui: &mut egui::Ui,
+    t: &Texts,
+    value: &mut f64,
+    range: RangeInclusive<f64>,
+    decimals: usize,
+) {
     ui.add(
         egui::DragValue::new(value)
             .range(range)
             .speed(0)
-            .max_decimals(2)
+            .max_decimals(decimals)
             .update_while_editing(false)
             .custom_parser(parse_number)
-            .custom_formatter(|v, _| {
-                let digits = (0..2)
-                    .find(|&d| (v * 10f64.powi(d)).fract().abs() < 1e-9)
-                    .unwrap_or(2);
-                t.decimal(v, digits as usize)
-            }),
+            .custom_formatter(|v, _| t.short_decimal(v)),
     );
+}
+
+/// Muestra y pide en segundos un tiempo guardado en milisegundos.
+pub fn interval(ui: &mut egui::Ui, t: &Texts, ms: &mut u64) {
+    let range = to_seconds(MIN_INTERVAL_MS)..=to_seconds(MAX_INTERVAL_MS);
+    let mut seconds = to_seconds(*ms);
+    decimal(ui, t, &mut seconds, range, 3);
+    *ms = to_ms(seconds);
 }
 
 pub fn warning(ui: &mut egui::Ui, text: &str) {

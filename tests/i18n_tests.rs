@@ -20,6 +20,30 @@ fn numbers_accept_comma_and_point() {
 }
 
 #[test]
+fn numbers_show_only_the_decimals_they_need() {
+    for (value, text) in [
+        (0.1, "0,1"),
+        (0.001, "0,001"),
+        (0.29, "0,29"),
+        (1.0, "1"),
+        (2.5, "2,5"),
+        (86_400.0, "86400"),
+        (0.057, "0,057"),
+    ] {
+        assert_eq!(ES.short_decimal(value), text);
+    }
+    assert_eq!(EN.short_decimal(0.25), "0.25");
+}
+
+#[test]
+fn every_interval_survives_being_shown_in_seconds() {
+    for ms in (1..=5_000).chain([86_399_999, 86_400_000]) {
+        let shown = ES.short_decimal(to_seconds(ms));
+        assert_eq!(to_ms(parse_number(&shown).unwrap()), ms, "{shown}");
+    }
+}
+
+#[test]
 fn clock_shows_long_runs() {
     assert_eq!(clock(0), "0:00:00");
     assert_eq!(clock(3_723), "1:02:03");

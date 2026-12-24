@@ -5,11 +5,10 @@ use std::time::{Duration, Instant};
 
 use egui::{Color32, RichText};
 
-use super::widgets::{GREEN, RED, choices, decimal, row, warning, whole};
+use super::widgets::{GREEN, RED, choices, decimal, interval, row, warning, whole};
 use crate::clicker::engine::{End, Stats};
 use crate::config::{
-    Button, Config, MAX_COUNT, MAX_CPS, MAX_INTERVAL_MS, MIN_CPS, MIN_INTERVAL_MS, PositionMode,
-    RepeatMode, SpeedMode,
+    Button, Config, MAX_COUNT, MAX_CPS, MIN_CPS, PositionMode, RepeatMode, SpeedMode,
 };
 use crate::controller::{Controller, StartError};
 use crate::i18n::{Texts, clock};
@@ -156,23 +155,26 @@ impl MainWindow {
                 ],
             );
         });
-        let interval = MIN_INTERVAL_MS..=MAX_INTERVAL_MS;
         row(ui, "", |ui| match speed.mode {
             SpeedMode::Interval => {
                 ui.label(t.every);
-                whole(ui, &mut speed.interval_ms, interval);
-                ui.label("ms");
+                interval(ui, t, &mut speed.interval_ms);
+                ui.label(if speed.interval_ms == 1000 {
+                    t.second
+                } else {
+                    t.seconds
+                });
             }
             SpeedMode::Cps => {
-                decimal(ui, t, &mut speed.cps, MIN_CPS..=MAX_CPS);
+                decimal(ui, t, &mut speed.cps, MIN_CPS..=MAX_CPS, 2);
                 ui.label(t.clicks_per_second);
             }
             SpeedMode::Random => {
                 ui.label(t.between);
-                whole(ui, &mut speed.min_ms, interval.clone());
+                interval(ui, t, &mut speed.min_ms);
                 ui.label(t.and);
-                whole(ui, &mut speed.max_ms, interval);
-                ui.label("ms");
+                interval(ui, t, &mut speed.max_ms);
+                ui.label(t.seconds);
             }
         });
 

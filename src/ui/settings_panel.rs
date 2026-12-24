@@ -11,6 +11,7 @@ pub struct SettingsPanel {
     /// Atajo que se está eligiendo. Mientras tanto, los atajos globales no actúan.
     capturing: Option<Action>,
     error: Option<&'static str>,
+    move_failed: bool,
 }
 
 impl SettingsPanel {
@@ -21,7 +22,7 @@ impl SettingsPanel {
         t: &Texts,
         controller: &Controller,
         config: &mut Config,
-        store: &Store,
+        store: &mut Store,
     ) -> bool {
         self.capture(ui.ctx(), t, controller, config);
 
@@ -106,12 +107,14 @@ impl SettingsPanel {
         ui.separator();
 
         ui.label(egui::RichText::new(t.config_file).strong());
-        ui.label(if store.portable {
-            t.beside_exe
-        } else {
-            t.in_user_dir
-        });
-        ui.label(egui::RichText::new(store.path.display().to_string()).small());
+        let mut portable = store.portable();
+        if ui.checkbox(&mut portable, t.portable).changed() {
+            self.move_failed = store.set_portable(portable, config).is_err();
+        }
+        if self.move_failed {
+            warning(ui, t.not_saved);
+        }
+        ui.label(egui::RichText::new(store.path().display().to_string()).small());
         ui.add_space(4.0);
         ui.label(
             egui::RichText::new(concat!(

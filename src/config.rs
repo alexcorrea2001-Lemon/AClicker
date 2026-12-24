@@ -361,24 +361,60 @@ fn in_range(ms: u64) -> bool {
     (MIN_INTERVAL_MS..=MAX_INTERVAL_MS).contains(&ms)
 }
 
-/// Dónde se guarda la configuración en esta sesión.
+/// Dónde se guarda la configuración: en la carpeta del usuario o, si se pide, junto al programa.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Store {
-    pub path: PathBuf,
-    /// Verdadero si está junto al ejecutable.
-    pub portable: bool,
+    exe_dir: PathBuf,
+    user_dir: PathBuf,
+    portable: bool,
 }
 
 impl Store {
+    pub fn portable(&self) -> bool {
+        self.portable
+    }
+
+    pub fn path(&self) -> PathBuf {
+        let dir = if self.portable {
+            &self.exe_dir
+        } else {
+            &self.user_dir
+        };
+        dir.join(FILE)
+    }
+
     /// Escribe primero en un archivo temporal, para que un corte de luz no deje medio archivo.
     pub fn save(&self, config: &Config) -> io::Result<()> {
         let text = toml::to_string(config).map_err(io::Error::other)?;
-        if let Some(dir) = self.path.parent() {
+        let path = self.path();
+        if let Some(dir) = path.parent() {
             fs::create_dir_all(dir)?;
         }
-        let temp = self.path.with_extension("toml.tmp");
+        let temp = path.with_extension("toml.tmp");
         fs::write(&temp, text)?;
-        fs::rename(&temp, &self.path)
+        fs::rename(&temp, &path)
+    }
+
+    /// Lleva la configuración al otro sitio y borra la anterior. Si falla, todo queda como estaba.
+    pub fn set_portable(&mut self, portable: bool, config: &Config) -> io::Result<()> {
+        if portable == self.portable {
+            return Ok(());
+        }
+        let moved = Self {
+            portable,
+            ..self.clone()
+        };
+        moved.save(config)?;
+        match fs::remove_file(self.path()) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => {
+                let _ = fs::remove_file(moved.path());
+                Err(e)
+            }
+            _ => {
+                *self = moved;
+                Ok(())
+            }
+        }
     }
 }
 
@@ -389,24 +425,21 @@ pub struct Loaded {
     pub damaged: bool,
 }
 
-/// Lee la configuración junto al ejecutable o, si ahí no se puede escribir, la del usuario.
+/// Lee la configuración. Un `aclicker.toml` junto al programa indica que se usa de forma portable;
+/// si no lo hay, se usa la carpeta del usuario y junto al programa no se deja nada.
 pub fn load(exe_dir: &Path, user_dir: &Path) -> Loaded {
     let beside = exe_dir.join(FILE);
-    let user = user_dir.join(FILE);
-    let portable = is_writable(exe_dir);
+    let has_beside = beside.is_file();
     let store = Store {
-        path: if portable {
-            beside.clone()
-        } else {
-            user.clone()
-        },
-        portable,
+        exe_dir: exe_dir.into(),
+        user_dir: user_dir.into(),
+        portable: has_beside && is_writable(exe_dir),
     };
-    // En una unidad de solo lectura, lo último guardado por el usuario tiene prioridad.
-    let source = if portable || !user.is_file() {
+    // En una unidad de solo lectura los cambios van a la carpeta del usuario y tienen prioridad.
+    let source = if store.portable || (has_beside && !user_dir.join(FILE).is_file()) {
         beside
     } else {
-        user
+        store.path()
     };
     match fs::read(&source) {
         Err(_) => Loaded {
@@ -421,7 +454,7 @@ pub fn load(exe_dir: &Path, user_dir: &Path) -> Loaded {
                 damaged: false,
             },
             None => {
-                let backup = store.path.with_extension("toml.bak");
+                let backup = store.path().with_extension("toml.bak");
                 if let Some(dir) = backup.parent() {
                     let _ = fs::create_dir_all(dir);
                 }

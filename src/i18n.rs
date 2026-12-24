@@ -23,6 +23,8 @@ pub struct Texts {
     pub cps: &'static str,
     pub random: &'static str,
     pub every: &'static str,
+    pub second: &'static str,
+    pub seconds: &'static str,
     pub clicks_per_second: &'static str,
     pub between: &'static str,
     pub and: &'static str,
@@ -60,8 +62,7 @@ pub struct Texts {
     pub press_key: &'static str,
     pub hotkey_in_use: &'static str,
     pub config_file: &'static str,
-    pub beside_exe: &'static str,
-    pub in_user_dir: &'static str,
+    pub portable: &'static str,
 
     pub damaged: &'static str,
     pub not_saved: &'static str,
@@ -101,6 +102,8 @@ pub static ES: Texts = Texts {
     cps: "CPS",
     random: "Aleatoria",
     every: "Un clic cada",
+    second: "segundo",
+    seconds: "segundos",
     clicks_per_second: "clics por segundo",
     between: "Entre",
     and: "y",
@@ -138,8 +141,7 @@ pub static ES: Texts = Texts {
     press_key: "Pulsa una tecla…",
     hotkey_in_use: "Otro programa ya usa este atajo. Elige otro.",
     config_file: "Configuración",
-    beside_exe: "Portable: se guarda junto al programa.",
-    in_user_dir: "Se guarda en tu carpeta de usuario, porque junto al programa no se puede escribir.",
+    portable: "Guardar junto al programa (para llevarlo en un USB)",
 
     damaged: "El archivo de configuración estaba dañado. Se han puesto los valores iniciales y se ha guardado una copia (aclicker.toml.bak).",
     not_saved: "No se ha podido guardar la configuración.",
@@ -148,7 +150,7 @@ pub static ES: Texts = Texts {
     blocked: "Se ha detenido: Windows no permite hacer clic ahora (pantalla bloqueada o aviso de administrador).",
     off_screen: "El punto fijo está fuera de los monitores conectados. Elige otro.",
     no_emergency: "Otro programa ya usa el atajo de emergencia. Elige otro en Ajustes para poder iniciar.",
-    bad_interval: "El intervalo debe estar entre 1 ms y 24 horas.",
+    bad_interval: "El intervalo debe estar entre 0,001 segundos y 24 horas.",
     bad_cps: "La velocidad debe estar entre 0,01 y 1000 clics por segundo.",
     bad_order: "El mínimo no puede ser mayor que el máximo.",
     bad_duration: "Indica al menos 1 segundo.",
@@ -179,6 +181,8 @@ pub static EN: Texts = Texts {
     cps: "CPS",
     random: "Random",
     every: "One click every",
+    second: "second",
+    seconds: "seconds",
     clicks_per_second: "clicks per second",
     between: "Between",
     and: "and",
@@ -216,8 +220,7 @@ pub static EN: Texts = Texts {
     press_key: "Press a key…",
     hotkey_in_use: "Another program is using this hotkey. Choose a different one.",
     config_file: "Settings file",
-    beside_exe: "Portable: saved next to the program.",
-    in_user_dir: "Saved in your user folder, because the program's folder is not writable.",
+    portable: "Save next to the program (to carry it on a USB drive)",
 
     damaged: "The settings file was damaged. Default values are in use and a copy was kept (aclicker.toml.bak).",
     not_saved: "The settings could not be saved.",
@@ -226,7 +229,7 @@ pub static EN: Texts = Texts {
     blocked: "Stopped: Windows does not allow clicking right now (locked screen or administrator prompt).",
     off_screen: "The fixed point is outside the connected monitors. Pick another one.",
     no_emergency: "Another program is using the emergency hotkey. Choose a different one in Settings to be able to start.",
-    bad_interval: "The interval must be between 1 ms and 24 hours.",
+    bad_interval: "The interval must be between 0.001 seconds and 24 hours.",
     bad_cps: "The speed must be between 0.01 and 1000 clicks per second.",
     bad_order: "The minimum cannot be greater than the maximum.",
     bad_duration: "Enter at least 1 second.",
@@ -292,6 +295,25 @@ impl Texts {
             text
         }
     }
+}
+
+impl Texts {
+    /// Sin ceros de más y con tres decimales como mucho: `0,1`, `2,5`, `10`.
+    pub fn short_decimal(&self, value: f64) -> String {
+        let text = self.decimal(value, 3);
+        text.trim_end_matches('0')
+            .trim_end_matches(['.', ','])
+            .to_string()
+    }
+}
+
+/// Los tiempos se guardan en milisegundos exactos y se muestran en segundos.
+pub fn to_seconds(ms: u64) -> f64 {
+    ms as f64 / 1000.0
+}
+
+pub fn to_ms(seconds: f64) -> u64 {
+    (seconds * 1000.0).round() as u64
 }
 
 /// Acepta coma o punto como separador decimal en los dos idiomas.
