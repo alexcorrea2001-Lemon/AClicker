@@ -37,18 +37,21 @@ impl MainWindow {
         self.rate.update(&stats);
         self.finish_picking(ui.ctx(), config);
 
+        // Durante la ejecución no se cambia nada: solo se puede detener.
+        let editable = !stats.running && self.pick_at.is_none();
         let mut open_settings = false;
         ui.horizontal(|ui| {
             status(ui, t, &stats);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                open_settings = ui.button(t.settings).clicked();
+                open_settings = ui
+                    .add_enabled(editable, egui::Button::new(t.settings))
+                    .clicked();
             });
         });
         ui.add_space(2.0);
         let problem = self.buttons(ui, t, controller, config, &stats);
         ui.separator();
 
-        let editable = !stats.running && self.pick_at.is_none();
         ui.add_enabled_ui(editable, |ui| self.fields(ui, t, config));
         ui.separator();
 
@@ -75,7 +78,7 @@ impl MainWindow {
             warning(ui, problem);
         }
 
-        open_settings && editable
+        open_settings
     }
 
     /// Dibuja los botones y devuelve lo que impide iniciar o lo que detuvo la última ejecución.
