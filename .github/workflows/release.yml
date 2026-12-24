@@ -1,0 +1,36 @@
+name: Publicar versión
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: La etiqueta coincide con Cargo.toml
+        shell: pwsh
+        run: |
+          $v = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
+          if ("v$v" -ne "${{ github.ref_name }}") { throw "Etiqueta ${{ github.ref_name }}, pero Cargo.toml dice $v" }
+      - name: Pruebas
+        run: cargo test --locked
+      - name: Compilar
+        run: cargo build --locked --release
+      - name: Publicar
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item target/release/aclicker.exe dist/AClicker.exe
+          $h = (Get-FileHash dist/AClicker.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  AClicker.exe" | Set-Content -NoNewline dist/AClicker.exe.sha256
+          $extra = @()
+          if ("${{ github.ref_name }}" -match "^v0\.|-") { $extra += "--prerelease" }
+          gh release create "${{ github.ref_name }}" dist/AClicker.exe dist/AClicker.exe.sha256 --title "AClicker ${{ github.ref_name }}" --generate-notes @extra

@@ -1,0 +1,55 @@
+name: Compilación
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - name: Preparar Rust
+        run: rustup show
+      - name: Formato
+        run: cargo fmt --check
+      - name: Análisis del código
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Pruebas
+        run: cargo test --locked
+      - name: Compilar el ejecutable
+        run: cargo build --locked --release
+      - name: Preparar archivos
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item target/release/aclicker.exe dist/AClicker.exe
+          $h = (Get-FileHash dist/AClicker.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  AClicker.exe" | Set-Content -NoNewline dist/AClicker.exe.sha256
+          Write-Host "$h ($([math]::Round((Get-Item dist/AClicker.exe).Length / 1MB, 2)) MB)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AClicker
+          path: dist/
+          if-no-files-found: error
+
+  licencias:
+    name: Licencias de las dependencias
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check licenses bans sources

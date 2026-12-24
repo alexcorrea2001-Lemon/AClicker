@@ -1,0 +1,6 @@
+/target
+/dist
+/.superpowers
+# Configuración portable creada al ejecutar en desarrollo
+aclicker.toml
+aclicker.toml.bak
