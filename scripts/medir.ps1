@@ -7,6 +7,8 @@ Add-Type @"
 using System; using System.Runtime.InteropServices;
 public static class Win {
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
@@ -59,6 +61,9 @@ function Pulsar($p, [int]$desdeDerecha, [int]$desdeAbajo) {
     Start-Sleep -Milliseconds 500
 }
 
+# No sirve MainWindowHandle: winit tiene una ventana auxiliar que Windows considera visible.
+function A-La-Vista { [Win]::IsWindowVisible([Win]::FindWindow("Window Class", "AClicker")) }
+
 function Cerrar($p) {
     $p.CloseMainWindow() | Out-Null
     if (-not $p.WaitForExit(5000)) { $p.Kill(); throw "AClicker no se ha cerrado en 5 segundos" }
@@ -97,18 +102,18 @@ Cerrar $p
 # Bandeja: al cerrar, la ventana se oculta; una segunda copia la vuelve a mostrar.
 $p = Abrir "language = `"es`"`non_close = `"tray`"`n"
 Start-Sleep 1
+if (-not (A-La-Vista)) { throw "No se encuentra la ventana de AClicker" }
 $p.CloseMainWindow() | Out-Null
 Start-Sleep 2
 $p.Refresh()
 if ($p.HasExited) {
     Write-Host "::warning::Este Windows no admite iconos en la bandeja: AClicker se ha cerrado, como debe"
 } else {
-    if ($p.MainWindowHandle -ne 0) { throw "La ventana sigue a la vista después de cerrarla" }
+    if (A-La-Vista) { throw "La ventana sigue a la vista después de cerrarla" }
     $otra = Start-Process "$carpeta/AClicker.exe" -PassThru
     if (-not $otra.WaitForExit(5000)) { throw "La segunda copia no se ha cerrado" }
     Start-Sleep 1
-    $p.Refresh()
-    if ($p.MainWindowHandle -eq 0) { throw "La ventana no ha vuelto de la bandeja" }
+    if (-not (A-La-Vista)) { throw "La ventana no ha vuelto de la bandeja" }
     $p.Kill()
     Write-Host "Bandeja: se oculta y vuelve correctamente"
 }
