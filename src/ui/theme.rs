@@ -13,9 +13,15 @@ pub const ON_NAVY_MUTED: Color32 = Color32::from_rgb(0x93, 0xA7, 0xBD);
 #[derive(Clone, Copy)]
 pub struct Palette {
     pub background: Color32,
+    /// Fondo de cada grupo de opciones.
+    pub card: Color32,
+    /// Opción elegida dentro de una barra.
+    pub chosen: Color32,
+    pub on_chosen: Color32,
     pub text: Color32,
     pub muted: Color32,
     pub track: Color32,
+    pub button: Color32,
     pub hover: Color32,
     pub field: Color32,
     pub border: Color32,
@@ -23,23 +29,31 @@ pub struct Palette {
 }
 
 const LIGHT: Palette = Palette {
-    background: Color32::from_rgb(0xF6, 0xF9, 0xFC),
+    background: Color32::from_rgb(0xEA, 0xF0, 0xF6),
+    card: Color32::WHITE,
+    chosen: Color32::WHITE,
+    on_chosen: Color32::from_rgb(0x00, 0x52, 0xDB),
     text: NAVY,
     muted: Color32::from_rgb(0x56, 0x66, 0x78),
-    track: Color32::from_rgb(0xE2, 0xE9, 0xF1),
-    hover: Color32::from_rgb(0xCF, 0xDA, 0xE6),
-    field: Color32::WHITE,
+    track: Color32::from_rgb(0xE4, 0xEB, 0xF3),
+    button: Color32::from_rgb(0xE4, 0xEB, 0xF3),
+    hover: Color32::from_rgb(0xD3, 0xDE, 0xEA),
+    field: Color32::from_rgb(0xF6, 0xF9, 0xFC),
     border: Color32::from_rgb(0xB4, 0xC2, 0xD1),
     warning: Color32::from_rgb(0xA3, 0x3A, 0x00),
 };
 
 const DARK: Palette = Palette {
-    background: Color32::from_rgb(0x1B, 0x25, 0x32),
+    background: Color32::from_rgb(0x19, 0x22, 0x2E),
+    card: Color32::from_rgb(0x22, 0x2D, 0x3C),
+    chosen: Color32::from_rgb(0x2C, 0x4F, 0x86),
+    on_chosen: Color32::WHITE,
     text: Color32::from_rgb(0xEE, 0xF4, 0xFA),
     muted: Color32::from_rgb(0x9D, 0xAF, 0xC3),
-    track: Color32::from_rgb(0x2A, 0x37, 0x48),
-    hover: Color32::from_rgb(0x38, 0x49, 0x5E),
-    field: NAVY,
+    track: Color32::from_rgb(0x17, 0x20, 0x2B),
+    button: Color32::from_rgb(0x33, 0x43, 0x58),
+    hover: Color32::from_rgb(0x3D, 0x50, 0x68),
+    field: Color32::from_rgb(0x17, 0x20, 0x2B),
     border: Color32::from_rgb(0x46, 0x59, 0x70),
     warning: Color32::from_rgb(0xFF, 0xB8, 0x70),
 };
@@ -73,6 +87,8 @@ pub fn apply(ctx: &egui::Context) {
             style.interaction.selectable_labels = false;
 
             let v = &mut style.visuals;
+            // Los controles bloqueados siguen siendo legibles durante la ejecución.
+            v.disabled_alpha = 0.7;
             v.panel_fill = p.background;
             v.window_fill = p.background;
             v.extreme_bg_color = p.field;
@@ -83,7 +99,7 @@ pub fn apply(ctx: &egui::Context) {
             let w = &mut v.widgets;
             w.noninteractive.fg_stroke = Stroke::new(1.0_f32, p.text);
             for (state, fill, border) in [
-                (&mut w.inactive, p.track, p.track),
+                (&mut w.inactive, p.button, p.button),
                 (&mut w.hovered, p.hover, p.hover),
                 (&mut w.active, p.hover, BLUE),
                 (&mut w.open, p.hover, p.hover),

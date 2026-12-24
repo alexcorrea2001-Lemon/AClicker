@@ -1,7 +1,7 @@
 //! Panel izquierdo: el botón de iniciar y detener y lo que está pasando.
 
 use std::collections::VecDeque;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use egui::{Align2, Pos2, Rect};
 
@@ -13,13 +13,18 @@ use crate::config::{Config, RepeatMode};
 use crate::controller::{Controller, StartError};
 use crate::i18n::{Texts, clock};
 
-pub const WIDTH: f32 = 236.0;
-/// El anillo avanza a saltos, uno por cada refresco de la ventana.
-const TURN_PER_STEP: f32 = 15.0;
+pub const WIDTH: f32 = 244.0;
+const TURN_PER_SECOND: f32 = 70.0;
+const PULSE_SECONDS: f32 = 0.55;
+/// Con clics más seguidos que esto, las ondas se pisarían unas a otras.
+const MIN_PULSE_INTERVAL: Duration = Duration::from_millis(300);
+/// A partir de aquí da tiempo a ver cómo se llena el anillo hasta el siguiente clic.
+const MIN_COUNTDOWN: Duration = Duration::from_secs(1);
 
 pub struct RunPanel {
     animate: bool,
     rate: RateMeter,
+    motion: Motion,
 }
 
 /// Lo que impide iniciar, si hay algo.
@@ -38,6 +43,7 @@ impl RunPanel {
         Self {
             animate,
             rate: RateMeter::default(),
+            motion: Motion::default(),
         }
     }
 
@@ -53,8 +59,17 @@ impl RunPanel {
     ) {
         let stats = controller.stats();
         self.rate.update(&stats);
+        if self.animate {
+            self.motion.update(ui.ctx(), &stats);
+        }
+        let active = if self.animate {
+            let id = ui.id().with("en marcha");
+            ui.ctx().animate_bool_with_time(id, stats.running, 0.2)
+        } else {
+            f32::from(stats.running)
+        };
         ui.painter().rect_filled(rect, 0.0, NAVY);
-        let center = Pos2::new(rect.center().x, rect.top() + 36.0 + dial::SIZE / 2.0);
+        let center = Pos2::new(rect.center().x, rect.top() + 40.0 + dial::SIZE / 2.0);
 
         let registered = controller.registered();
         let (key, works) = if stats.running {
@@ -76,14 +91,11 @@ impl RunPanel {
                 (None, false) => t.start,
             },
             key: key.as_deref().filter(|_| picking.is_none()),
-            running: stats.running,
             enabled: picking.is_none() && (stats.running || ready),
-            turn: if stats.running && self.animate {
-                (stats.elapsed.as_millis() / super::REFRESH.as_millis() % 24) as f32 * TURN_PER_STEP
-            } else {
-                0.0
-            },
+            active,
+            turn: self.motion.turn,
             progress: progress(config, &stats),
+            pulse: self.motion.pulse(),
         }
         .show(ui, center);
         if pressed && stats.running {
@@ -105,18 +117,24 @@ impl RunPanel {
             (false, None) if ready => (t.ready, ON_NAVY_MUTED),
             (false, None) => (t.stopped, ON_NAVY_MUTED),
         };
-        line(252.0, state.into(), theme::regular(14.0), color);
+        line(262.0, state.into(), theme::regular(14.0), color);
         let count = format!(
             "{} {}",
             t.grouped(stats.clicks),
             t.clicks_unit(stats.clicks)
         );
-        line(281.0, count, theme::strong(24.0), ICE);
+        line(292.0, count, theme::strong(24.0), ICE);
         let mut time = clock(stats.elapsed.as_secs());
-        if let Some(rate) = self.rate.value().filter(|_| stats.running) {
+        let countdown = stats.turn.filter(|(last, next)| {
+            stats.running && next.saturating_sub(*last) >= 2 * MIN_COUNTDOWN
+        });
+        if let Some((_, next)) = countdown {
+            let left = next.saturating_sub(stats.elapsed).as_secs_f32().ceil();
+            time = format!("{time}   {} {left:.0} s", t.next_in);
+        } else if let Some(rate) = self.rate.value().filter(|_| stats.running) {
             time = format!("{time}   {} {}", t.decimal(rate, 1), t.per_second);
         }
-        line(309.0, time, theme::regular(14.0), ON_NAVY_MUTED);
+        line(321.0, time, theme::regular(14.0), ON_NAVY_MUTED);
 
         // En marcha, la tecla para detener ya está en el botón.
         if registered.stop && !stats.running {
@@ -137,11 +155,69 @@ impl RunPanel {
 
 fn progress(config: &Config, stats: &Stats) -> Option<f32> {
     match config.repeat.mode {
-        RepeatMode::Infinite => None,
+        // Sin final, el anillo se llena hasta el siguiente clic si la espera es larga.
+        RepeatMode::Infinite => {
+            let (last, next) = stats.turn.filter(|_| stats.running)?;
+            let wait = next.saturating_sub(last);
+            let passed = stats.elapsed.saturating_sub(last);
+            (wait >= MIN_COUNTDOWN).then(|| passed.as_secs_f32() / wait.as_secs_f32())
+        }
         RepeatMode::Count => Some(stats.clicks as f32 / config.repeat.count.max(1) as f32),
         RepeatMode::Duration => {
             Some(stats.elapsed.as_secs_f32() / config.repeat.seconds.max(1) as f32)
         }
+    }
+}
+
+/// Movimiento de los anillos. Acelera al iniciar y, al detener, vuelve con suavidad a la posición del logotipo.
+#[derive(Default)]
+struct Motion {
+    turn: f32,
+    speed: f32,
+    last_frame: Option<Instant>,
+    seen_clicks: u64,
+    last_click: Option<Instant>,
+}
+
+impl Motion {
+    fn update(&mut self, ctx: &egui::Context, stats: &Stats) {
+        let now = Instant::now();
+        // Tras un rato en reposo no hay fotograma anterior: se empieza sin dar un salto.
+        let dt = self
+            .last_frame
+            .map_or(0.0, |t| (now - t).as_secs_f32().min(0.05));
+        if stats.running {
+            self.speed += (TURN_PER_SECOND - self.speed) * (1.0 - (-6.0 * dt).exp());
+            self.turn = (self.turn + self.speed * dt) % 360.0;
+        } else {
+            self.speed = 0.0;
+            // Por el camino más corto.
+            let rest = if self.turn > 180.0 { 360.0 } else { 0.0 };
+            self.turn += (rest - self.turn) * (1.0 - (-9.0 * dt).exp());
+            if (self.turn - rest).abs() < 0.2 {
+                self.turn = 0.0;
+            }
+        }
+
+        let spaced = stats
+            .turn
+            .is_some_and(|(last, next)| next.saturating_sub(last) >= MIN_PULSE_INTERVAL);
+        if stats.clicks > self.seen_clicks && spaced {
+            self.last_click = Some(now);
+        }
+        self.seen_clicks = stats.clicks;
+
+        if stats.running || self.turn != 0.0 || self.pulse().is_some() {
+            self.last_frame = Some(now);
+            ctx.request_repaint_after(super::FRAME);
+        } else {
+            self.last_frame = None;
+        }
+    }
+
+    fn pulse(&self) -> Option<f32> {
+        let passed = self.last_click?.elapsed().as_secs_f32() / PULSE_SECONDS;
+        (passed < 1.0).then_some(passed)
     }
 }
 

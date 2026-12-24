@@ -164,3 +164,14 @@ fn drop_stops_clicking() {
     sleep(ms(20));
     assert_eq!(fake.clicks.load(SeqCst), n);
 }
+
+#[test]
+fn the_next_click_is_announced() {
+    let engine = Engine::new(|| {});
+    assert_eq!(engine.stats().turn, None);
+    engine.start(every(ms(60_000), Limit::None), Box::new(Fake::default()));
+    wait_for(ms(1_000), || engine.stats().turn.is_some());
+    let (last, next) = engine.stats().turn.unwrap();
+    assert!(last < ms(500));
+    assert_eq!(next, ms(60_000));
+}

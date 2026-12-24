@@ -23,13 +23,16 @@ use crate::system;
 use crate::system::tray::{self, Command, Menu, Tray};
 use crate::updater::{Status, Updater};
 
-const SIZE: egui::Vec2 = egui::vec2(660.0, 456.0);
-const MARGIN: f32 = 24.0;
-/// Espacio inferior para los avisos y el botón de Ajustes.
-const FOOTER: f32 = 58.0;
+const SIZE: egui::Vec2 = egui::vec2(708.0, 492.0);
+const MARGIN: f32 = 20.0;
+const GAP: f32 = 8.0;
+/// Alto de los avisos, al pie de la pestaña principal.
+const FOOTER: f32 = 46.0;
+/// Tiempo entre fotogramas mientras algo se mueve.
+const FRAME: Duration = Duration::from_micros(16_600);
 /// Se guarda cuando pasa este tiempo sin cambios, no a cada tecla.
 const SAVE_DELAY: Duration = Duration::from_secs(1);
-/// Con los clics en marcha, los contadores se actualizan cinco veces por segundo.
+/// Sin animaciones, los contadores se actualizan cinco veces por segundo.
 const REFRESH: Duration = Duration::from_millis(200);
 
 /// Abre la ventana y vuelve al cerrarla.
@@ -177,22 +180,33 @@ impl App {
     }
 
     fn right_panel(&mut self, ui: &mut egui::Ui, t: &Texts, editable: bool) {
-        let content = ui.max_rect().shrink(MARGIN);
-        let (form, footer) = content.split_top_bottom_at_y(content.bottom() + MARGIN - FOOTER);
-        ui.scope_builder(egui::UiBuilder::new().max_rect(form), |ui| {
-            match self.view {
-                View::Main => {
-                    ui.add_enabled_ui(editable, |ui| self.form.show(ui, t, &mut self.config));
-                }
-                View::Settings => {
-                    let (config, store) = (&mut self.config, &mut self.store);
-                    // Si hay varios avisos a la vez, lo que no quepa se alcanza desplazando.
-                    egui::ScrollArea::vertical().show(ui, |ui| {
+        let content = ui.max_rect().shrink2(egui::vec2(MARGIN, 12.0));
+        let (top, body) = content.split_top_bottom_at_y(content.top() + 42.0);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(top), |ui| {
+            let before = self.view;
+            let options = [(View::Main, t.clicks_tab), (View::Settings, t.settings)];
+            widgets::tabs(ui, &mut self.view, &options);
+            if self.view != before {
+                self.settings.leave(&self.controller);
+            }
+        });
+        ui.spacing_mut().item_spacing.y = GAP;
+        if self.view == View::Settings {
+            ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| {
+                let (config, store) = (&mut self.config, &mut self.store);
+                // Si hay varios avisos a la vez, lo que no quepa se alcanza desplazando.
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    ui.add_enabled_ui(editable, |ui| {
                         let (settings, updater) = (&mut self.settings, &self.updater);
                         settings.show(ui, t, &self.controller, config, store, updater);
                     });
-                }
-            }
+                });
+            });
+            return;
+        }
+        let (form, footer) = body.split_top_bottom_at_y(body.bottom() - FOOTER);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(form), |ui| {
+            ui.add_enabled_ui(editable, |ui| self.form.show(ui, t, &mut self.config));
         });
         ui.scope_builder(egui::UiBuilder::new().max_rect(footer), |ui| {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -202,18 +216,6 @@ impl App {
     }
 
     fn footer(&mut self, ui: &mut egui::Ui, t: &Texts, editable: bool) {
-        let (label, other) = match self.view {
-            View::Main => (t.settings, View::Settings),
-            View::Settings => (t.back, View::Main),
-        };
-        let can_switch = editable || self.view == View::Settings;
-        if ui
-            .add_enabled(can_switch, egui::Button::new(label))
-            .clicked()
-        {
-            self.settings.leave(&self.controller);
-            self.view = other;
-        }
         // Un aviso cada vez. Los que piden confirmación van primero.
         for (show, text) in [
             (&mut self.damaged, t.damaged),
@@ -225,7 +227,7 @@ impl App {
             }
         }
         // En marcha o eligiendo el punto, avisar de lo que falta solo confundiría.
-        if self.view == View::Settings || !editable {
+        if !editable {
             return;
         }
         let stats = self.controller.stats();

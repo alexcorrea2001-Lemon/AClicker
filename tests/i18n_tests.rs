@@ -59,3 +59,18 @@ fn counts_are_grouped_and_agree() {
     assert_eq!(ES.clicks_unit(1), "clic");
     assert_eq!(ES.clicks_unit(0), "clics");
 }
+
+#[test]
+fn the_pace_uses_a_natural_unit() {
+    for (seconds, text) in [
+        (0.001, "1000 por segundo"),
+        (0.1, "10 por segundo"),
+        (0.4, "2,5 por segundo"),
+        (1.0, "1 por segundo"),
+        (30.0, "2 por minuto"),
+        (60.0, "1 por minuto"),
+        (3_600.0, "1 por hora"),
+    ] {
+        assert_eq!(ES.pace(seconds), text);
+    }
+}

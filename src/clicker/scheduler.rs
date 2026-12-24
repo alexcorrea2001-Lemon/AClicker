@@ -71,6 +71,11 @@ impl Scheduler {
         }
     }
 
+    /// Momento del siguiente clic.
+    pub fn due(&self) -> Duration {
+        self.due
+    }
+
     pub fn step(&self, now: Duration) -> Step {
         let end = match self.plan.limit {
             Limit::Count(n) if self.counted >= n => return Step::Finished,

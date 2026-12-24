@@ -44,6 +44,8 @@ pub struct Stats {
     pub clicks: u64,
     pub skipped: u64,
     pub elapsed: Duration,
+    /// Último turno y el siguiente, en el mismo reloj que `elapsed`.
+    pub turn: Option<(Duration, Duration)>,
     /// Cómo acabó la última ejecución, si ha acabado.
     pub end: Option<End>,
 }
@@ -175,8 +177,8 @@ fn work(
                     Outcome::Skipped => run.stats.skipped += 1,
                     Outcome::Failed(failure) => break End::Failed(failure),
                 }
-                drop(run);
                 scheduler.done(now, outcome == Outcome::Clicked);
+                run.stats.turn = Some((now, scheduler.due()));
             }
         }
     };

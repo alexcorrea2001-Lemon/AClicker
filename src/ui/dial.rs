@@ -4,10 +4,10 @@ use egui::{Align2, Color32, Pos2, Sense, Shape, Stroke};
 
 use super::theme::{self, BLUE, CYAN, ICE, NAVY};
 
-pub const SIZE: f32 = 184.0;
-const OUTER: f32 = 88.0;
-const MIDDLE: f32 = 73.0;
-const BUTTON: f32 = 58.0;
+pub const SIZE: f32 = 192.0;
+const OUTER: f32 = 92.0;
+const MIDDLE: f32 = 77.0;
+const BUTTON: f32 = 61.0;
 const LINE: f32 = 5.0;
 
 /// Tramos del anillo exterior, en grados desde la derecha y en el sentido del reloj.
@@ -19,16 +19,20 @@ const OUTER_ARCS: [(f32, f32, Color32); 5] = [
     (145.0, 157.0, CYAN),
 ];
 const TRACK: Color32 = Color32::from_rgb(0x22, 0x33, 0x4B);
+const BLUE_HOVER: Color32 = Color32::from_rgb(0x2E, 0x7D, 0xFF);
 
 pub struct Dial<'a> {
     pub text: &'a str,
     pub key: Option<&'a str>,
-    pub running: bool,
     pub enabled: bool,
-    /// Giro del anillo exterior, en grados.
+    /// 0 detenido, 1 en marcha; los valores intermedios son la transición.
+    pub active: f32,
+    /// Giro de los anillos, en grados. El interior gira en sentido contrario.
     pub turn: f32,
-    /// Parte completada, de 0 a 1, si la repetición tiene final.
+    /// Parte completada, de 0 a 1. Sin ella, el anillo interior es el del logotipo.
     pub progress: Option<f32>,
+    /// Avance de la onda del último clic, de 0 a 1.
+    pub pulse: Option<f32>,
 }
 
 impl Dial<'_> {
@@ -44,17 +48,16 @@ impl Dial<'_> {
         response.widget_info(|| {
             egui::WidgetInfo::labeled(egui::WidgetType::Button, self.enabled, self.text)
         });
+        let hover = ui.ctx().animate_bool_with_time(
+            response.id.with("encima"),
+            self.enabled && response.hovered(),
+            0.12,
+        );
         let painter = ui.painter();
 
         for (from, to, color) in OUTER_ARCS {
-            arc(
-                painter,
-                center,
-                OUTER,
-                from + self.turn,
-                to + self.turn,
-                color,
-            );
+            let (from, to) = (from + self.turn, to + self.turn);
+            arc(painter, center, OUTER, from, to, color);
         }
         match self.progress {
             Some(done) => {
@@ -65,21 +68,34 @@ impl Dial<'_> {
                 }
             }
             None => {
-                arc(painter, center, MIDDLE, 88.0, 194.0, BLUE);
-                arc(painter, center, MIDDLE, 226.0, 370.0, BLUE);
-                arrow(painter, center);
+                let back = -self.turn;
+                arc(painter, center, MIDDLE, 88.0 + back, 194.0 + back, BLUE);
+                arc(painter, center, MIDDLE, 226.0 + back, 370.0 + back, BLUE);
+                arrow(painter, center, back);
             }
         }
 
-        let hovered = self.enabled && response.hovered();
-        let (fill, ink) = match (self.running, self.enabled) {
-            (true, _) if hovered => (Color32::WHITE, NAVY),
-            (true, _) => (ICE, NAVY),
-            (false, true) if hovered => (Color32::from_rgb(0x2E, 0x7D, 0xFF), Color32::WHITE),
-            (false, true) => (BLUE, Color32::WHITE),
-            (false, false) => (TRACK, theme::ON_NAVY_MUTED),
+        // La onda sale del botón y se desvanece antes de llegar al anillo exterior.
+        let mut radius = BUTTON;
+        if let Some(p) = self.pulse {
+            let ease = 1.0 - (1.0 - p).powi(3);
+            let wave = Stroke::new(3.0 * (1.0 - p), CYAN.gamma_multiply(1.0 - p));
+            painter.circle_stroke(center, BUTTON + (OUTER - BUTTON) * ease, wave);
+            radius += 3.0 * (1.0 - ease);
+        }
+        let idle = if self.enabled || self.active > 0.0 {
+            BLUE.lerp_to_gamma(BLUE_HOVER, hover)
+        } else {
+            TRACK
         };
-        painter.circle_filled(center, BUTTON, fill);
+        let running = ICE.lerp_to_gamma(Color32::WHITE, hover);
+        let idle_ink = if self.enabled || self.active > 0.0 {
+            Color32::WHITE
+        } else {
+            theme::ON_NAVY_MUTED
+        };
+        let ink = idle_ink.lerp_to_gamma(NAVY, self.active);
+        painter.circle_filled(center, radius, idle.lerp_to_gamma(running, self.active));
         if response.has_focus() {
             painter.circle_stroke(center, BUTTON - 4.0, Stroke::new(2.0_f32, ink));
         }
@@ -88,7 +104,7 @@ impl Dial<'_> {
             center - egui::vec2(0.0, lift),
             Align2::CENTER_CENTER,
             self.text,
-            theme::strong(20.0),
+            theme::strong(21.0),
             ink,
         );
         if let Some(key) = self.key {
@@ -130,11 +146,11 @@ fn arc(painter: &egui::Painter, center: Pos2, radius: f32, from: f32, to: f32, c
     painter.add(Shape::line(points, Stroke::new(LINE, color)));
 }
 
-fn arrow(painter: &egui::Painter, center: Pos2) {
-    let tip = point(center, MIDDLE + 1.0, 207.0);
+fn arrow(painter: &egui::Painter, center: Pos2, turn: f32) {
+    let tip = point(center, MIDDLE + 1.0, 207.0 + turn);
     let base = [
-        point(center, MIDDLE - 8.0, 226.0),
-        point(center, MIDDLE + 8.0, 226.0),
+        point(center, MIDDLE - 8.0, 226.0 + turn),
+        point(center, MIDDLE + 8.0, 226.0 + turn),
     ];
     painter.add(Shape::convex_polygon(
         vec![tip, base[1], base[0]],

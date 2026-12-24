@@ -48,9 +48,12 @@ pub struct Texts {
     pub not_picked: &'static str,
 
     pub per_second: &'static str,
+    pub per_minute: &'static str,
+    pub per_hour: &'static str,
+    pub next_in: &'static str,
 
     pub settings: &'static str,
-    pub back: &'static str,
+    pub clicks_tab: &'static str,
     pub theme: &'static str,
     pub system: &'static str,
     pub light: &'static str,
@@ -61,7 +64,6 @@ pub struct Texts {
     pub cancel: &'static str,
     pub press_key: &'static str,
     pub hotkey_in_use: &'static str,
-    pub config_file: &'static str,
     pub on_close: &'static str,
     pub close_exits: &'static str,
     pub close_to_tray: &'static str,
@@ -76,6 +78,8 @@ pub struct Texts {
     pub see_update: &'static str,
     pub check_at_start: &'static str,
     pub portable: &'static str,
+    pub saved_beside: &'static str,
+    pub saved_in_user: &'static str,
 
     pub damaged: &'static str,
     pub not_saved: &'static str,
@@ -116,7 +120,7 @@ pub static ES: Texts = Texts {
     interval: "Intervalo",
     cps: "CPS",
     random: "Aleatoria",
-    every: "Un clic cada",
+    every: "Cada",
     second: "segundo",
     seconds: "segundos",
     clicks_per_second: "clics por segundo",
@@ -140,9 +144,12 @@ pub static ES: Texts = Texts {
     not_picked: "Sin elegir",
 
     per_second: "por segundo",
+    per_minute: "por minuto",
+    per_hour: "por hora",
+    next_in: "siguiente en",
 
     settings: "Ajustes",
-    back: "Volver",
+    clicks_tab: "Clics",
     theme: "Tema",
     system: "Del sistema",
     light: "Claro",
@@ -153,7 +160,6 @@ pub static ES: Texts = Texts {
     cancel: "Cancelar",
     press_key: "Pulsa una tecla…",
     hotkey_in_use: "Otro programa ya usa este atajo. Elige otro.",
-    config_file: "Archivo",
     on_close: "Al cerrar",
     close_exits: "Salir",
     close_to_tray: "Ir a la bandeja",
@@ -168,6 +174,8 @@ pub static ES: Texts = Texts {
     see_update: "Ver",
     check_at_start: "Buscar al abrir",
     portable: "Guardar junto al programa",
+    saved_beside: "Tus preferencias viajan con el programa",
+    saved_in_user: "Tus preferencias están en tu carpeta de usuario",
 
     damaged: "El archivo de configuración estaba dañado. Se han puesto los valores iniciales y se ha guardado una copia (aclicker.toml.bak).",
     not_saved: "No se ha podido guardar la configuración.",
@@ -208,7 +216,7 @@ pub static EN: Texts = Texts {
     interval: "Interval",
     cps: "CPS",
     random: "Random",
-    every: "One click every",
+    every: "Every",
     second: "second",
     seconds: "seconds",
     clicks_per_second: "clicks per second",
@@ -232,9 +240,12 @@ pub static EN: Texts = Texts {
     not_picked: "Not set",
 
     per_second: "per second",
+    per_minute: "per minute",
+    per_hour: "per hour",
+    next_in: "next in",
 
     settings: "Settings",
-    back: "Back",
+    clicks_tab: "Clicks",
     theme: "Theme",
     system: "System",
     light: "Light",
@@ -245,7 +256,6 @@ pub static EN: Texts = Texts {
     cancel: "Cancel",
     press_key: "Press a key…",
     hotkey_in_use: "Another program is using this hotkey. Choose a different one.",
-    config_file: "File",
     on_close: "On close",
     close_exits: "Exit",
     close_to_tray: "Go to the tray",
@@ -260,6 +270,8 @@ pub static EN: Texts = Texts {
     see_update: "View",
     check_at_start: "Check when opening",
     portable: "Save next to the program",
+    saved_beside: "Your preferences travel with the program",
+    saved_in_user: "Your preferences are in your user folder",
 
     damaged: "The settings file was damaged. Default values are in use and a copy was kept (aclicker.toml.bak).",
     not_saved: "The settings could not be saved.",
@@ -343,6 +355,22 @@ impl Texts {
         } else {
             self.many_clicks
         }
+    }
+
+    /// Un ritmo en la unidad que mejor se entiende: `10 por segundo`, `2 por minuto`.
+    pub fn pace(&self, seconds_between_clicks: f64) -> String {
+        let per_second = 1.0 / seconds_between_clicks;
+        let (value, unit) = if per_second >= 0.95 {
+            (per_second, self.per_second)
+        } else if per_second * 60.0 >= 0.95 {
+            (per_second * 60.0, self.per_minute)
+        } else {
+            (per_second * 3600.0, self.per_hour)
+        };
+        let digits = usize::from(value < 9.95);
+        let number = self.decimal(value, digits);
+        let number = number.trim_end_matches(",0").trim_end_matches(".0");
+        format!("{number} {unit}")
     }
 
     /// Separa los millares: `12.345` en español, `12,345` en inglés.

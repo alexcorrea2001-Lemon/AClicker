@@ -8,41 +8,120 @@ use super::theme::{self, BLUE, palette};
 use crate::config::{MAX_INTERVAL_MS, MIN_INTERVAL_MS};
 use crate::i18n::{Texts, parse_number, to_ms, to_seconds};
 
-const LABEL_WIDTH: f32 = 86.0;
+const TITLE_WIDTH: f32 = 102.0;
 const SEGMENT_HEIGHT: f32 = 32.0;
+const SLIDE_SECONDS: f32 = 0.14;
 
-/// Una opción de la configuración, con su nombre a la izquierda.
-pub fn row(ui: &mut egui::Ui, label: &str, content: impl FnOnce(&mut egui::Ui)) {
-    ui.horizontal_top(|ui| {
-        ui.spacing_mut().item_spacing.x = 0.0;
-        let size = egui::vec2(LABEL_WIDTH, SEGMENT_HEIGHT);
-        let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-        let color = palette(ui).text;
-        ui.painter().text(
-            rect.left_center(),
-            Align2::LEFT_CENTER,
-            label,
-            theme::strong(14.0),
-            color,
-        );
-        ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.x = 8.0;
+/// Un grupo de opciones relacionadas.
+pub fn card(ui: &mut egui::Ui, content: impl FnOnce(&mut egui::Ui)) {
+    egui::Frame::new()
+        .fill(palette(ui).card)
+        .corner_radius(CornerRadius::same(10))
+        .inner_margin(egui::Margin::symmetric(14, 11))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
             content(ui);
         });
+}
+
+/// Una línea con texto a la izquierda y sus controles en la columna de la derecha.
+fn line(
+    ui: &mut egui::Ui,
+    text: &str,
+    font: egui::FontId,
+    color: Color32,
+    content: impl FnOnce(&mut egui::Ui),
+) {
+    ui.horizontal(|ui| {
+        let size = egui::vec2(TITLE_WIDTH, SEGMENT_HEIGHT);
+        let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+        ui.painter()
+            .text(rect.left_center(), Align2::LEFT_CENTER, text, font, color);
+        ui.spacing_mut().item_spacing.x = 8.0;
+        content(ui);
     });
 }
 
-/// La línea bajo una opción: sus valores o una explicación. Siempre mide lo mismo.
-pub fn detail(ui: &mut egui::Ui, content: impl FnOnce(&mut egui::Ui)) {
+/// Nombre de una opción y su control.
+pub fn setting(ui: &mut egui::Ui, title: &str, content: impl FnOnce(&mut egui::Ui)) {
+    let color = palette(ui).text;
+    line(ui, title, theme::strong(14.0), color, content);
+}
+
+/// Los valores de la opción de encima, con un comentario bajo su nombre.
+pub fn detail(ui: &mut egui::Ui, comment: &str, content: impl FnOnce(&mut egui::Ui)) {
+    let color = palette(ui).muted;
+    line(ui, comment, theme::regular(13.0), color, content);
+}
+
+/// Texto que ocupa la línea y un control pegado a la derecha.
+pub fn spread(
+    ui: &mut egui::Ui,
+    text: impl Into<egui::WidgetText>,
+    control: impl FnOnce(&mut egui::Ui),
+) {
     ui.horizontal(|ui| {
         ui.set_min_height(ui.spacing().interact_size.y);
-        content(ui);
+        ui.label(text);
+        let layout = egui::Layout::right_to_left(egui::Align::Center);
+        ui.with_layout(layout, control);
     });
 }
 
 pub fn hint(ui: &mut egui::Ui, text: impl Into<String>) {
     let color = palette(ui).muted;
     ui.label(RichText::new(text).color(color));
+}
+
+/// Pestañas de la parte superior.
+pub fn tabs<T: PartialEq + Copy>(ui: &mut egui::Ui, value: &mut T, options: &[(T, &str)]) {
+    let p = palette(ui);
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 22.0;
+        let mut target = None;
+        for (i, (option, text)) in options.iter().enumerate() {
+            let selected = *value == *option;
+            let color = if selected { p.text } else { p.muted };
+            let galley =
+                ui.painter()
+                    .layout_no_wrap((*text).to_owned(), theme::strong(16.0), color);
+            let size = egui::vec2(galley.size().x, 32.0);
+            let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+            let id = ui.id().with(("pestaña", i));
+            let response = ui.interact(rect.expand2(egui::vec2(8.0, 0.0)), id, Sense::click());
+            response.widget_info(|| {
+                WidgetInfo::selected(egui::WidgetType::SelectableLabel, true, selected, *text)
+            });
+            if response.clicked() {
+                *value = *option;
+            }
+            let ink = if response.hovered() { p.text } else { color };
+            let at = rect.left_center() - egui::vec2(0.0, galley.size().y / 2.0 + 2.0);
+            ui.painter()
+                .galley_with_override_text_color(at, galley, ink);
+            if response.has_focus() {
+                let line = Stroke::new(2.0_f32, p.text);
+                let around = rect.expand2(egui::vec2(6.0, 0.0));
+                ui.painter()
+                    .rect_stroke(around, CornerRadius::same(6), line, StrokeKind::Inside);
+            }
+            if selected {
+                target = Some(rect);
+            }
+            response.on_hover_cursor(egui::CursorIcon::PointingHand);
+        }
+        if let Some(rect) = target {
+            let slide = |name: &str, x: f32| {
+                let id = ui.id().with(name);
+                ui.ctx().animate_value_with_time(id, x, SLIDE_SECONDS)
+            };
+            let bar = egui::Rect::from_x_y_ranges(
+                slide("izquierda", rect.left())..=slide("derecha", rect.right()),
+                rect.bottom() - 3.0..=rect.bottom(),
+            );
+            ui.painter().rect_filled(bar, CornerRadius::same(2), BLUE);
+        }
+    });
 }
 
 /// Opciones excluyentes en una sola barra del ancho disponible.
@@ -52,44 +131,122 @@ pub fn segmented<T: PartialEq + Copy>(
     value: &mut T,
     options: &[(T, &str)],
 ) {
+    segmented_with(ui, name, value, options, 0.0, |_, _, _, _| {});
+}
+
+/// Como [`segmented`], con un dibujo de ancho `icon` delante de cada texto. `draw` recibe su centro, el
+/// número de opción y el color del texto.
+pub fn segmented_with<T: PartialEq + Copy>(
+    ui: &mut egui::Ui,
+    name: &str,
+    value: &mut T,
+    options: &[(T, &str)],
+    icon: f32,
+    draw: impl Fn(&egui::Painter, egui::Pos2, usize, Color32),
+) {
     let p = palette(ui);
     let size = egui::vec2(ui.available_width(), SEGMENT_HEIGHT);
     let (bar, _) = ui.allocate_exact_size(size, Sense::hover());
+    let radius = CornerRadius::same(6);
     ui.painter()
-        .rect_filled(bar, CornerRadius::same(9), p.track);
+        .rect_filled(bar, CornerRadius::same(8), p.track);
     let width = bar.width() / options.len() as f32;
-    for (i, (option, text)) in options.iter().enumerate() {
-        let left = bar.left() + width * i as f32;
-        let area =
-            egui::Rect::from_min_size(egui::pos2(left, bar.top()), egui::vec2(width, bar.height()));
-        let response = ui.interact(area, ui.id().with((name, i)), Sense::click());
-        if response.clicked() {
-            *value = *option;
-        }
-        let selected = *value == *option;
+    let area = |i: f32| {
+        let corner = bar.min + egui::vec2(width * i, 0.0);
+        egui::Rect::from_min_size(corner, egui::vec2(width, bar.height()))
+    };
+
+    let id = ui.id().with(name);
+    let responses: Vec<_> = (0..options.len())
+        .map(|i| ui.interact(area(i as f32), id.with(i), Sense::click()))
+        .collect();
+    if let Some(i) = responses.iter().position(|r| r.clicked()) {
+        *value = options[i].0;
+    }
+    let chosen = options.iter().position(|(option, _)| option == value);
+    if let Some(i) = chosen {
+        let at = ui
+            .ctx()
+            .animate_value_with_time(id, i as f32, SLIDE_SECONDS);
+        ui.painter()
+            .rect_filled(area(at).shrink(3.0), radius, p.chosen);
+    }
+
+    for (i, ((_, text), response)) in options.iter().zip(responses).enumerate() {
+        let selected = chosen == Some(i);
         let enabled = ui.is_enabled();
         response.widget_info(|| {
             WidgetInfo::selected(egui::WidgetType::RadioButton, enabled, selected, *text)
         });
-        let pill = area.shrink(3.0);
-        let radius = CornerRadius::same(7);
-        let (font, color) = if selected {
-            ui.painter().rect_filled(pill, radius, BLUE);
-            (theme::strong(14.0), Color32::WHITE)
-        } else {
-            if response.hovered() {
-                ui.painter().rect_filled(pill, radius, p.hover);
-            }
-            (theme::regular(14.0), p.text)
-        };
+        let area = area(i as f32);
+        if response.hovered() && !selected {
+            ui.painter().rect_filled(area.shrink(3.0), radius, p.hover);
+        }
         if response.has_focus() {
             let line = Stroke::new(2.0_f32, p.text);
             ui.painter()
                 .rect_stroke(area.shrink(1.0), radius, line, StrokeKind::Inside);
         }
-        ui.painter()
-            .text(area.center(), Align2::CENTER_CENTER, *text, font, color);
+        let (font, color) = if selected {
+            (theme::strong(14.0), p.on_chosen)
+        } else {
+            (theme::regular(14.0), p.text)
+        };
+        let galley = ui.painter().layout_no_wrap((*text).to_owned(), font, color);
+        let gap = if icon > 0.0 { 6.0 } else { 0.0 };
+        let left = area.center().x - (icon + gap + galley.size().x) / 2.0;
+        let middle = area.center().y;
+        draw(
+            ui.painter(),
+            egui::pos2(left + icon / 2.0, middle),
+            i,
+            color,
+        );
+        let at = egui::pos2(left + icon + gap, middle - galley.size().y / 2.0);
+        ui.painter().galley(at, galley, color);
         response.on_hover_cursor(egui::CursorIcon::PointingHand);
+    }
+}
+
+/// Un ratón con el botón indicado relleno: 0 izquierdo, 1 derecho, 2 central.
+pub fn mouse_icon(painter: &egui::Painter, center: egui::Pos2, button: usize, color: Color32) {
+    let body = egui::Rect::from_center_size(center, egui::vec2(12.0, 18.0));
+    let radius = CornerRadius::same(6);
+    let line = Stroke::new(1.3_f32, color);
+    let split = body.top() + 8.0;
+    if button < 2 {
+        let (from, to) = if button == 0 {
+            (body.left(), center.x)
+        } else {
+            (center.x, body.right())
+        };
+        let half = egui::Rect::from_x_y_ranges(from..=to, body.top()..=split);
+        painter
+            .with_clip_rect(half.intersect(painter.clip_rect()))
+            .rect_filled(body, radius, color);
+    }
+    painter.rect_stroke(body, radius, line, StrokeKind::Middle);
+    if button == 2 {
+        let wheel = egui::Rect::from_center_size(
+            egui::pos2(center.x, body.top() + 5.5),
+            egui::vec2(4.0, 7.0),
+        );
+        painter.rect_filled(wheel, CornerRadius::same(2), color);
+    } else {
+        painter.line_segment(
+            [
+                egui::pos2(body.left(), split),
+                egui::pos2(body.right(), split),
+            ],
+            line,
+        );
+        painter.line_segment(
+            [
+                egui::pos2(center.x, body.top()),
+                egui::pos2(center.x, split),
+            ],
+            line,
+        );
     }
 }
 

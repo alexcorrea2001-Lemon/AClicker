@@ -12,6 +12,7 @@ public static class Win {
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte s, uint f, UIntPtr e);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
   [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int s);
 }
@@ -34,6 +35,18 @@ function Abrir([string]$config) {
     if ($p.MainWindowHandle -eq 0) { throw "AClicker no ha mostrado su ventana" }
     Start-Sleep 2
     return $p
+}
+
+function Tecla([byte]$vk) {
+    [Win]::keybd_event($vk, 0, 0, [UIntPtr]::Zero); [Win]::keybd_event($vk, 0, 2, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 500
+}
+
+function Medir-Cpu($p, [int]$segundos) {
+    $p.Refresh(); $antes = $p.TotalProcessorTime.TotalSeconds
+    Start-Sleep $segundos
+    $p.Refresh()
+    return ($p.TotalProcessorTime.TotalSeconds - $antes) / $segundos * 100
 }
 
 function Marco($p) {
@@ -72,16 +85,21 @@ function Cerrar($p) {
 # Consumo en reposo
 $p = Abrir "language = `"es`"`n"
 Start-Sleep 5
-$p.Refresh(); $antes = $p.TotalProcessorTime.TotalSeconds
-Start-Sleep 15
-$p.Refresh(); $cpu = ($p.TotalProcessorTime.TotalSeconds - $antes) / 15 / [Environment]::ProcessorCount * 100
+$cpu = (Medir-Cpu $p 15) / [Environment]::ProcessorCount
 $privada = $p.PrivateMemorySize64 / 1MB
 $residente = $p.WorkingSet64 / 1MB
 $tamano = (Get-Item $Exe).Length / 1MB
 Cerrar $p
+# En marcha, con la animación. Porcentaje de un solo núcleo, que es lo que importa al dibujar.
+$p = Abrir "language = `"es`"`n[speed]`ninterval_ms = 2000`n"
+[Win]::SetCursorPos(5, 5) | Out-Null
+Tecla 0x75
+$marcha = Medir-Cpu $p 10
+Tecla 0x77
+Cerrar $p
 $filas = @(
     "| Medida en $((Get-CimInstance Win32_OperatingSystem).Caption) | Valor | Límite |", "|---|---|---|",
-    ("| CPU en reposo | {0:N2} % | 1 % |" -f $cpu), ("| RAM privada | {0:N1} MB | 50 MB |" -f $privada),
+    ("| CPU en reposo | {0:N2} % | 1 % |" -f $cpu), ("| CPU en marcha, con animación | {0:N1} % de un núcleo | 15 % |" -f $marcha), ("| RAM privada | {0:N1} MB | 50 MB |" -f $privada),
     ("| RAM residente | {0:N1} MB | |" -f $residente), ("| Tamaño del .exe | {0:N1} MB | 10 MB |" -f $tamano))
 $filas | Write-Host
 if ($env:GITHUB_STEP_SUMMARY) { $filas | Add-Content $env:GITHUB_STEP_SUMMARY }
@@ -89,7 +107,7 @@ if ($env:GITHUB_STEP_SUMMARY) { $filas | Add-Content $env:GITHUB_STEP_SUMMARY }
 # Capturas para el README y el manual
 $p = Abrir "language = `"es`"`ntheme = `"light`"`n"
 Capturar $p "principal-claro"
-Pulsar $p 58 42
+Pulsar $p 350 60
 Capturar $p "ajustes"
 Cerrar $p
 $p = Abrir "language = `"es`"`ntheme = `"dark`"`n[speed]`nmode = `"random`"`n[repeat]`nmode = `"count`"`ncount = 500`n[position]`nmode = `"fixed`"`npoint = [640, 360]`n"
@@ -118,4 +136,4 @@ if ($p.HasExited) {
     Write-Host "Bandeja: se oculta y vuelve correctamente"
 }
 
-if ($cpu -ge 1 -or $privada -ge 50 -or $tamano -ge 10) { throw "Se ha superado un límite del diseño" }
+if ($cpu -ge 1 -or $marcha -ge 15 -or $privada -ge 50 -or $tamano -ge 10) { throw "Se ha superado un límite del diseño" }

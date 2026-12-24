@@ -1,15 +1,13 @@
 //! Ajustes: tema, idioma, atajos y dónde se guarda la configuración.
 
 use super::theme::{palette, strong};
-use super::widgets::{detail, row, segmented, switch, warning};
+use super::widgets::{card, keycap, segmented, setting, spread, switch, warning};
 use crate::config::{Config, Hotkey, HotkeyError, Key, Language, OnClose, Store, Theme};
 use crate::controller::Controller;
 use crate::i18n::Texts;
 use crate::input::hotkeys::Action;
 use crate::system;
 use crate::updater::{Status, Updater, Version};
-
-const GAP: f32 = 11.0;
 
 #[derive(Default)]
 pub struct SettingsPanel {
@@ -31,53 +29,60 @@ impl SettingsPanel {
     ) {
         self.capture(ui.ctx(), t, controller, config);
 
-        row(ui, t.theme, |ui| {
-            let options = [
-                (Theme::System, t.system),
-                (Theme::Light, t.light),
-                (Theme::Dark, t.dark),
-            ];
-            segmented(ui, "tema", &mut config.theme, &options);
-        });
-        ui.add_space(GAP);
-        row(ui, t.language, |ui| {
-            let options = [
-                (Language::System, t.system),
-                (Language::Es, "Español"),
-                (Language::En, "English"),
-            ];
-            segmented(ui, "idioma", &mut config.language, &options);
-        });
-        ui.add_space(GAP);
-        row(ui, t.hotkeys, |ui| self.hotkeys(ui, t, controller, config));
-        ui.add_space(GAP);
-        row(ui, t.on_close, |ui| {
-            let options = [
-                (OnClose::Exit, t.close_exits),
-                (OnClose::Tray, t.close_to_tray),
-            ];
-            segmented(ui, "cerrar", &mut config.on_close, &options);
-        });
-        ui.add_space(GAP);
-        row(ui, t.config_file, |ui| {
-            let mut portable = store.portable();
-            detail(ui, |ui| {
-                ui.label(t.portable);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if switch(ui, &mut portable, t.portable) {
-                        self.move_failed = store.set_portable(portable, config).is_err();
-                    }
-                });
+        card(ui, |ui| {
+            setting(ui, t.theme, |ui| {
+                let options = [
+                    (Theme::System, t.system),
+                    (Theme::Light, t.light),
+                    (Theme::Dark, t.dark),
+                ];
+                segmented(ui, "tema", &mut config.theme, &options);
             });
-            if self.move_failed {
-                warning(ui, t.not_saved);
-            }
-            let path = store.path().display().to_string();
-            let path = egui::RichText::new(path).small().color(palette(ui).muted);
-            ui.add(egui::Label::new(path).truncate());
+            setting(ui, t.language, |ui| {
+                let options = [
+                    (Language::System, t.system),
+                    (Language::Es, "Español"),
+                    (Language::En, "English"),
+                ];
+                segmented(ui, "idioma", &mut config.language, &options);
+            });
         });
-        ui.add_space(GAP);
-        row(ui, t.version, |ui| updates(ui, t, config, updater));
+        card(ui, |ui| self.hotkeys(ui, t, controller, config));
+        card(ui, |ui| {
+            setting(ui, t.on_close, |ui| {
+                let options = [
+                    (OnClose::Exit, t.close_exits),
+                    (OnClose::Tray, t.close_to_tray),
+                ];
+                segmented(ui, "cerrar", &mut config.on_close, &options);
+            });
+        });
+        card(ui, |ui| self.storage(ui, t, config, store));
+        card(ui, |ui| updates(ui, t, config, updater));
+    }
+
+    fn storage(&mut self, ui: &mut egui::Ui, t: &Texts, config: &Config, store: &mut Store) {
+        let mut portable = store.portable();
+        ui.spacing_mut().item_spacing.y = 0.0;
+        spread(ui, title(t.portable), |ui| {
+            if switch(ui, &mut portable, t.portable) {
+                self.move_failed = store.set_portable(portable, config).is_err();
+            }
+        });
+        if self.move_failed {
+            return warning(ui, t.not_saved);
+        }
+        let place = if store.portable() {
+            t.saved_beside
+        } else {
+            t.saved_in_user
+        };
+        let place = egui::RichText::new(place)
+            .size(13.0)
+            .color(palette(ui).muted);
+        // La ruta completa no cabe: se ve al pasar el ratón.
+        ui.label(place)
+            .on_hover_text(store.path().display().to_string());
     }
 
     fn hotkeys(&mut self, ui: &mut egui::Ui, t: &Texts, controller: &Controller, config: &Config) {
@@ -87,22 +92,25 @@ impl SettingsPanel {
             (Action::Stop, t.stop, keys.stop, works.stop),
         ] {
             let capturing = self.capturing == Some(action);
-            detail(ui, |ui| {
-                ui.label(if capturing { t.press_key } else { name });
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if capturing {
-                        if ui.button(t.cancel).clicked() {
-                            self.end_capture(controller);
-                        }
-                    } else {
-                        if ui.button(t.change).clicked() {
-                            self.capturing = Some(action);
-                            self.error = None;
-                            controller.capture_hotkeys(true);
-                        }
-                        ui.label(egui::RichText::new(hotkey.to_string()).font(strong(14.0)));
+            let text = if capturing { t.press_key } else { name };
+            spread(ui, title(text), |ui| {
+                if capturing {
+                    if ui.button(t.cancel).clicked() {
+                        self.end_capture(controller);
                     }
-                });
+                    return;
+                }
+                if ui.button(t.change).clicked() {
+                    self.capturing = Some(action);
+                    self.error = None;
+                    controller.capture_hotkeys(true);
+                }
+                let p = palette(ui);
+                let key = hotkey.to_string();
+                let hidden = ui.painter().with_clip_rect(egui::Rect::NOTHING);
+                let size = keycap(&hidden, egui::Pos2::ZERO, &key, p.text, p.text).size();
+                let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+                keycap(ui.painter(), rect.left_center(), &key, p.text, p.border);
             });
             if !works && self.capturing.is_none() {
                 warning(ui, t.hotkey_in_use);
@@ -180,38 +188,36 @@ impl SettingsPanel {
     }
 }
 
+fn title(text: &str) -> egui::RichText {
+    egui::RichText::new(text).font(strong(14.0))
+}
+
 fn updates(ui: &mut egui::Ui, t: &Texts, config: &mut Config, updater: &Updater) {
     let (status, installed) = (updater.status(), Version::installed());
-    detail(ui, |ui| {
-        ui.label(match status {
-            Status::Unknown | Status::Checking => installed.to_string(),
-            Status::UpToDate => format!("{installed}, {}", t.up_to_date),
-            Status::Available(found) => format!("{} {found}", t.update_available),
-            Status::Failed => t.check_failed.to_owned(),
-        });
-        let layout = egui::Layout::right_to_left(egui::Align::Center);
-        ui.with_layout(layout, |ui| match status {
-            Status::Available(found) => {
-                if ui.button(t.see_update).clicked() {
-                    system::open_page(&found.page());
-                }
+    let text = match status {
+        Status::Unknown | Status::Checking => format!("{} {installed}", t.version),
+        Status::UpToDate => format!("{} {installed}, {}", t.version, t.up_to_date),
+        Status::Available(found) => format!("{} {found}", t.update_available),
+        Status::Failed => t.check_failed.to_owned(),
+    };
+    spread(ui, title(&text), |ui| match status {
+        Status::Available(found) => {
+            if ui.button(t.see_update).clicked() {
+                system::open_page(&found.page());
             }
-            Status::Checking => {
-                ui.add_enabled(false, egui::Button::new(t.checking));
+        }
+        Status::Checking => {
+            ui.add_enabled(false, egui::Button::new(t.checking));
+        }
+        _ => {
+            if ui.button(t.check_now).clicked() {
+                let ctx = ui.ctx().clone();
+                updater.check(move || ctx.request_repaint());
             }
-            _ => {
-                if ui.button(t.check_now).clicked() {
-                    let ctx = ui.ctx().clone();
-                    updater.check(move || ctx.request_repaint());
-                }
-            }
-        });
+        }
     });
-    detail(ui, |ui| {
-        ui.label(t.check_at_start);
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            switch(ui, &mut config.check_updates, t.check_at_start);
-        });
+    spread(ui, t.check_at_start, |ui| {
+        switch(ui, &mut config.check_updates, t.check_at_start);
     });
 }
 

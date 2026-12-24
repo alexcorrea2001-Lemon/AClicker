@@ -145,6 +145,8 @@ struct RunningEguiAppState<EguiApp: App, EguiAppFactory: FnMut(Context) -> EguiA
     /////////////////// END OF DANGER ZONE//////////////////////////////////////
     /// AClicker: instante del próximo repintado pedido por egui.
     next_repaint: Option<Instant>,
+    /// AClicker: último repintado pedido por tiempo, para no pasar de `MAX_FPS`.
+    last_repaint: Option<Instant>,
     config: SoftwareBackendAppConfiguration,
     software_backend: SoftwareBackend,
     renderer: EguiSoftwareRender,
@@ -231,6 +233,7 @@ impl<EguiApp: App, EguiAppFactory: FnMut(Context) -> EguiApp>
 
         Ok(RunningEguiAppState {
             next_repaint: None,
+            last_repaint: None,
             config: self.config,
             renderer: self.renderer,
             egui_context: self.egui_context,
@@ -393,7 +396,11 @@ impl<EguiApp: App, InitSurface: FnMut(Context) -> EguiApp> ApplicationHandler<Us
                     return;
                 }
                 if let Some(when) = state.next_repaint {
+                    // Sin tarjeta gráfica no hay sincronización con la pantalla que ponga un límite.
+                    let earliest = state.last_repaint.map(|t| t + MIN_FRAME);
+                    let when = earliest.map_or(when, |t| t.max(when));
                     if when <= Instant::now() {
+                        state.last_repaint = Some(Instant::now());
                         state.next_repaint = None;
                         state.request_redraw();
                     } else {
@@ -814,6 +821,9 @@ impl SoftwareBackend {
         self.last_frame_time
     }
 }
+
+/// AClicker: 60 fotogramas por segundo como máximo en las animaciones.
+const MIN_FRAME: Duration = Duration::from_micros(16_600);
 
 /// Implement this trait to write apps using the optional winit backend similarly to eframe's App.
 pub trait App {
