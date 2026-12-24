@@ -1,0 +1,48 @@
+# Compilar AClicker
+
+Necesitas Windows 10 u 11 de 64 bits.
+
+1. Instala [Rust](https://rustup.rs) y, cuando lo pida, las herramientas de compilación de C++ de Visual Studio.
+2. Descarga el código y compila:
+
+   ```powershell
+   git clone https://github.com/alexcorrea2001-Lemon/AClicker.git
+   cd AClicker
+   cargo build --release
+   ```
+
+3. El programa queda en `target\release\aclicker.exe`. Lleva todo incluido y funciona en equipos sin Rust.
+
+La versión exacta de Rust está en `rust-toolchain.toml` y se instala sola. `Cargo.lock` fija las dependencias.
+
+## Pruebas
+
+```powershell
+cargo test
+```
+
+Mueven el ratón y registran atajos durante unos segundos: cierra AClicker y no uses el equipo mientras tanto.
+
+Para medir el consumo:
+
+```powershell
+./scripts/medir.ps1 -Exe target/release/aclicker.exe
+```
+
+## Organización del código
+
+| Carpeta | Contenido |
+|---|---|
+| `src/clicker` | Cálculo de tiempos y motor de clics |
+| `src/input` | Ratón y atajos globales |
+| `src/controller.rs` | Une configuración, atajos y motor |
+| `src/config.rs` | Preferencias y archivo de configuración |
+| `src/ui` | Ventana |
+| `vendor/egui_software_backend` | Copia corregida de la biblioteca de dibujo ([cambios](../vendor/egui_software_backend/CAMBIOS.md)) |
+
+## Publicar una versión
+
+1. Cambia `version` en `Cargo.toml` y anota los cambios en `CHANGELOG.md`.
+2. Crea la etiqueta con el mismo número, por ejemplo `v0.1.0`, y súbela.
+
+GitHub Actions compila, prueba y publica `AClicker.exe` con su SHA-256. Las versiones `0.x` salen como preliminares.

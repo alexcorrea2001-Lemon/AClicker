@@ -1,25 +1,56 @@
 # AClicker
 
-Autoclicker ligero y portable para Windows 10 y 11, escrito en Rust.
+Autoclicker ligero y portable para Windows 10 y 11. Un solo archivo, sin instalación y sin conexión a Internet.
 
-> **En desarrollo.** Todavía no hay una versión para descargar.
+> **Primera versión en pruebas.** Todavía no hay una versión publicada para descargar.
 
-## Qué hará
+![Ventana principal de AClicker](assets/screenshots/principal-claro.png)
+
+## Características
 
 - Clic izquierdo, derecho o central.
-- Velocidad por intervalo, por clics por segundo o aleatoria.
-- Repetición sin límite, durante un tiempo o por cantidad de clics.
+- Velocidad por intervalo, por clics por segundo (hasta 1000) o aleatoria entre dos valores.
+- Repetición sin límite, durante un tiempo o por cantidad exacta de clics.
 - Clic donde esté el cursor o en un punto fijo.
-- Atajos de teclado globales y parada de emergencia.
-- Un solo archivo .exe, sin instalación y sin necesidad de Internet.
+- Atajos globales y parada de emergencia, configurables.
+- Español e inglés, con tema claro y oscuro.
+- Preferencias guardadas junto al programa, para llevarlo en una memoria USB.
 
-## Documentos
+<details>
+<summary>Más capturas</summary>
 
-- [Requisitos del proyecto](PROJECT.md)
-- [Diseño de la versión básica](docs/superpowers/specs/2026-12-23-version-basica-design.md)
-- [Plan de trabajo](docs/superpowers/plans/2026-12-24-version-basica.md)
+| Tema oscuro, velocidad aleatoria y punto fijo | Ajustes |
+|---|---|
+| ![Tema oscuro](assets/screenshots/principal-oscuro.png) | ![Ajustes](assets/screenshots/ajustes.png) |
+
+</details>
+
+## Requisitos
+
+Windows 10 u 11 de 64 bits. No necesita permisos de administrador.
+
+## Descarga
+
+Las versiones se publicarán en [Releases](https://github.com/alexcorrea2001-Lemon/AClicker/releases).
+
+## Uso
+
+1. Abre `AClicker.exe`. No hay que instalar nada.
+2. Elige el tipo de clic, la velocidad y cuántas veces repetir.
+3. Pulsa **F6** para iniciar y otra vez para detener. **F8** es la parada de emergencia.
+
+Más detalles en el [manual](docs/MANUAL.md) y en las [preguntas frecuentes](docs/FAQ.md).
+
+## Para desarrolladores
+
+- [Compilar desde el código](docs/COMPILATION.md)
+- [Cómo contribuir](CONTRIBUTING.md)
 - [Cambios](CHANGELOG.md)
+- [Requisitos del proyecto](PROJECT.md) y [diseño de la versión básica](docs/superpowers/specs/2026-12-23-version-basica-design.md)
+
+Pendiente para próximas versiones: bandeja del sistema, inicio con Windows y aviso de actualizaciones.
 
 ## Licencia
 
-[GNU General Public License v3.0](LICENSE)
+[GNU General Public License v3.0](LICENSE). Incluye una copia modificada de
+[egui_software_backend](vendor/egui_software_backend/CAMBIOS.md), con licencia MIT o Apache-2.0.

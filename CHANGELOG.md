@@ -7,3 +7,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 ### Añadido
 
 - Base del proyecto, licencia GPL-3.0 y compilación automática en Windows.
+- Clics izquierdo, derecho y central, con intervalo fijo, CPS o intervalo aleatorio.
+- Repetición sin límite, por tiempo o por cantidad.
+- Posición actual del cursor o punto fijo.
+- Atajos globales configurables y parada de emergencia.
+- Ventana en español e inglés, con tema claro y oscuro.
+- Configuración portable en `aclicker.toml`.
+- Manual, preguntas frecuentes e instrucciones de compilación.

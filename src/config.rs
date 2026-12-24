@@ -372,7 +372,7 @@ pub struct Store {
 impl Store {
     /// Escribe primero en un archivo temporal, para que un corte de luz no deje medio archivo.
     pub fn save(&self, config: &Config) -> io::Result<()> {
-        let text = toml::to_string_pretty(config).map_err(io::Error::other)?;
+        let text = toml::to_string(config).map_err(io::Error::other)?;
         if let Some(dir) = self.path.parent() {
             fs::create_dir_all(dir)?;
         }

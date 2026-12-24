@@ -45,7 +45,7 @@ impl MainWindow {
             });
         });
         ui.add_space(2.0);
-        self.buttons(ui, t, controller, config, &stats);
+        let problem = self.buttons(ui, t, controller, config, &stats);
         ui.separator();
 
         let editable = !stats.running && self.pick_at.is_none();
@@ -65,18 +65,28 @@ impl MainWindow {
             }
         });
         ui.label(format!("{}: {}", t.emergency, config.hotkeys.emergency));
+        // Al final, para que los controles no se muevan cuando aparece.
+        ui.add_space(4.0);
+        if let Some(at) = self.pick_at {
+            let left = at.saturating_duration_since(Instant::now());
+            let seconds = left.as_secs_f32().ceil().max(1.0);
+            ui.heading(format!("{} {seconds:.0}", t.picking));
+        } else if let Some(problem) = problem {
+            warning(ui, problem);
+        }
 
         open_settings && editable
     }
 
+    /// Dibuja los botones y devuelve lo que impide iniciar o lo que detuvo la última ejecución.
     fn buttons(
-        &mut self,
+        &self,
         ui: &mut egui::Ui,
         t: &Texts,
         controller: &Controller,
         config: &Config,
         stats: &Stats,
-    ) {
+    ) -> Option<&'static str> {
         let error = if !controller.registered().emergency {
             Some(StartError::NoEmergency)
         } else if let Err(e) = config.validate() {
@@ -110,13 +120,11 @@ impl MainWindow {
                 controller.stop();
             }
         });
-        if stats.running {
-            return;
-        }
-        if let Some(error) = error {
-            warning(ui, t.start_error(error));
-        } else if let Some(End::Failed(failure)) = stats.end {
-            warning(ui, t.failure(failure));
+        match (stats.running, error, stats.end) {
+            (true, ..) => None,
+            (false, Some(error), _) => Some(t.start_error(error)),
+            (false, None, Some(End::Failed(failure))) => Some(t.failure(failure)),
+            _ => None,
         }
     }
 
@@ -209,12 +217,6 @@ impl MainWindow {
         });
         if position.mode == PositionMode::Fixed {
             row(ui, "", |ui| {
-                if let Some(at) = self.pick_at {
-                    let left = at.saturating_duration_since(Instant::now());
-                    let seconds = left.as_secs_f32().ceil().max(1.0);
-                    ui.label(format!("{} {seconds:.0}", t.picking));
-                    return;
-                }
                 match position.point {
                     Some((x, y)) => ui.label(format!("X {x}   Y {y}")),
                     None => ui.label(t.not_picked),
