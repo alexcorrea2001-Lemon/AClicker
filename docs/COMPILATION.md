@@ -44,6 +44,6 @@ Para medir el consumo:
 
 1. Cambia `version` en `Cargo.toml` y anota los cambios en un apartado con ese número en `CHANGELOG.md`.
    Si han cambiado las dependencias, ejecuta `python scripts/licencias.py`.
-2. Crea la etiqueta con el mismo número, por ejemplo `v0.1.0`, y súbela.
+2. Con el cambio ya en `main`, abre **Actions**, **Publicar versión**, y pulsa **Run workflow**.
 
-GitHub Actions compila, prueba y publica `AClicker.exe` con su SHA-256. Las versiones `0.x` salen como preliminares.
+GitHub Actions compila, prueba, crea la etiqueta y publica `AClicker.exe` con su SHA-256. Las versiones `0.x` salen como preliminares.

@@ -1,11 +1,15 @@
 name: Publicar versión
 
+# Se publica la versión que indica Cargo.toml, con el botón «Run workflow» o al subir su etiqueta.
 on:
+  workflow_dispatch:
   push:
     tags: ["v*"]
 
 permissions:
   contents: write
+
+concurrency: release
 
 jobs:
   release:
@@ -13,11 +17,23 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: La etiqueta coincide con Cargo.toml
+      - name: Comprobar la versión
+        id: version
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $v = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
-          if ("v$v" -ne "${{ github.ref_name }}") { throw "Etiqueta ${{ github.ref_name }}, pero Cargo.toml dice $v" }
+          if ("${{ github.event_name }}" -eq "push" -and "v$v" -ne "${{ github.ref_name }}") {
+            throw "Etiqueta ${{ github.ref_name }}, pero Cargo.toml dice $v"
+          }
+          if ("${{ github.event_name }}" -ne "push" -and "${{ github.ref_name }}" -ne "main") {
+            throw "Las versiones se publican desde main"
+          }
+          $publicadas = gh release list --limit 100 --json tagName --jq ".[].tagName"
+          if ($LASTEXITCODE -ne 0) { throw "No se ha podido consultar las versiones publicadas" }
+          if ($publicadas -contains "v$v") { throw "La versión $v ya está publicada. Cambia el número en Cargo.toml" }
+          "numero=$v" >> $env:GITHUB_OUTPUT
       - name: Pruebas
         run: cargo test --locked
       - name: Compilar
@@ -26,16 +42,14 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.numero }}
         run: |
           New-Item -ItemType Directory dist | Out-Null
           Copy-Item target/release/aclicker.exe dist/AClicker.exe
           $h = (Get-FileHash dist/AClicker.exe -Algorithm SHA256).Hash.ToLower()
           "$h  AClicker.exe" | Set-Content -NoNewline dist/AClicker.exe.sha256
-          $texto = Get-Content CHANGELOG.md -Raw -Encoding utf8
-          $version = [regex]::Escape("${{ github.ref_name }}".TrimStart("v"))
-          $notas = [regex]::Match($texto, "(?ms)^## \[$version\][^\n]*\n(.*?)(?=^## \[|^\[|\z)").Groups[1].Value.Trim()
-          if (-not $notas) { throw "CHANGELOG.md no tiene un apartado para ${{ github.ref_name }}" }
-          "$notas`n`n**SHA-256 de AClicker.exe:** ``$h``" | Set-Content -Encoding utf8 dist/notas.md
+          ./scripts/notas.ps1 -Version $env:VERSION -Salida dist/notas.md -Sha256 $h
           $extra = @()
-          if ("${{ github.ref_name }}" -match "^v0\.|-") { $extra += "--prerelease" }
-          gh release create "${{ github.ref_name }}" dist/AClicker.exe dist/AClicker.exe.sha256 LICENCIAS-TERCEROS.txt --title "AClicker ${{ github.ref_name }}" --notes-file dist/notas.md @extra
+          if ($env:VERSION -match "^0\.|-") { $extra += "--prerelease" }
+          gh release create "v$env:VERSION" dist/AClicker.exe dist/AClicker.exe.sha256 LICENCIAS-TERCEROS.txt --target "${{ github.sha }}" --title "AClicker $env:VERSION" --notes-file dist/notas.md @extra
+          if ($LASTEXITCODE -ne 0) { throw "No se ha podido publicar la versión" }

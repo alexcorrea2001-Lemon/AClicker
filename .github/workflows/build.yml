@@ -43,6 +43,11 @@ jobs:
           name: AClicker
           path: dist/
           if-no-files-found: error
+      - name: La versión tiene notas en CHANGELOG.md
+        shell: pwsh
+        run: |
+          $v = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
+          ./scripts/notas.ps1 -Version $v -Salida notas.md -Sha256 "prueba"
       - name: Medir el consumo y hacer capturas
         shell: pwsh
         run: ./scripts/medir.ps1
