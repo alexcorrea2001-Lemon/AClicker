@@ -6,8 +6,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 
 ## [0.3.0] - 2026-12-24
 
+Incluye también lo preparado para la 0.2.0, que no se publicó.
+
 ### Añadido
 
+- Bandeja del sistema: en Ajustes se puede elegir que, al cerrar la ventana, AClicker siga abierto junto al reloj. El
+  icono tiene un menú para abrir, iniciar, detener y salir.
 - Aviso de versiones nuevas. En Ajustes, **Buscar nueva** pregunta a GitHub y, si la hay, **Ver** abre su página de
   descarga. También puede buscar al abrir el programa; viene desactivado.
 - Con esperas largas entre clics, el anillo se llena hasta el siguiente y se indica cuánto falta.
@@ -15,21 +19,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 
 ### Cambiado
 
+- F6 solo inicia y F8 detiene. Antes, F6 hacía las dos cosas. Si tenías otros atajos, se conservan.
 - Ventana reorganizada en dos pestañas, **Clics** y **Ajustes**, con las opciones agrupadas.
 - Los anillos giran de forma continua y cada clic se ve como una onda. Si en Windows tienes desactivadas las
   animaciones, no se mueven.
-
-## [0.2.0] - 2026-12-24
-
-### Añadido
-
-- Bandeja del sistema: en Ajustes se puede elegir que, al cerrar la ventana, AClicker siga abierto junto al reloj. El
-  icono tiene un menú para abrir, iniciar, detener y salir.
-
-### Cambiado
-
-- F6 solo inicia y F8 detiene. Antes, F6 hacía las dos cosas. Si tenías otros atajos, se conservan.
-- El botón muestra en cada momento la tecla que corresponde.
 
 ## [0.1.3] - 2026-12-24
 
@@ -48,5 +41,4 @@ Primera versión publicada. Es preliminar: funciona, pero todavía se ha probado
 
 [Sin publicar]: https://github.com/alexcorrea2001-Lemon/AClicker/compare/v0.3.0...main
 [0.3.0]: https://github.com/alexcorrea2001-Lemon/AClicker/releases/tag/v0.3.0
-[0.2.0]: https://github.com/alexcorrea2001-Lemon/AClicker/releases/tag/v0.2.0
 [0.1.3]: https://github.com/alexcorrea2001-Lemon/AClicker/releases/tag/v0.1.3
