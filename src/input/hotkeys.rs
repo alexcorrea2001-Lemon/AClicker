@@ -16,20 +16,20 @@ use crate::config::{Hotkey, Key};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
-    Toggle,
-    Emergency,
+    Start,
+    Stop,
 }
 
 /// Qué atajos ha aceptado Windows. Falla si otro programa ya usa la combinación.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Registered {
-    pub toggle: bool,
-    pub emergency: bool,
+    pub start: bool,
+    pub stop: bool,
 }
 
 struct Request {
-    toggle: Option<Hotkey>,
-    emergency: Option<Hotkey>,
+    start: Option<Hotkey>,
+    stop: Option<Hotkey>,
     reply: Sender<Registered>,
 }
 
@@ -39,8 +39,8 @@ pub struct HotkeyThread {
     handle: Option<JoinHandle<()>>,
 }
 
-const TOGGLE: i32 = 1;
-const EMERGENCY: i32 = 2;
+const START: i32 = 1;
+const STOP: i32 = 2;
 
 impl HotkeyThread {
     pub fn spawn(on_hotkey: impl Fn(Action) + Send + 'static) -> Self {
@@ -65,13 +65,9 @@ impl HotkeyThread {
     }
 
     /// Sustituye los atajos actuales y espera el resultado. `None` deja ese atajo sin efecto.
-    pub fn set(&self, toggle: Option<Hotkey>, emergency: Option<Hotkey>) -> Registered {
+    pub fn set(&self, start: Option<Hotkey>, stop: Option<Hotkey>) -> Registered {
         let (reply, answer) = channel();
-        let request = Request {
-            toggle,
-            emergency,
-            reply,
-        };
+        let request = Request { start, stop, reply };
         if self.requests.send(request).is_err() {
             return Registered::default();
         }
@@ -100,21 +96,21 @@ fn listen(inbox: &Receiver<Request>, on_hotkey: impl Fn(Action)) {
         let mut m: MSG = std::mem::zeroed();
         while GetMessageW(&mut m, null_mut(), 0, 0) > 0 {
             match (m.message, m.wParam as i32) {
-                (WM_HOTKEY, TOGGLE) => on_hotkey(Action::Toggle),
-                (WM_HOTKEY, EMERGENCY) => on_hotkey(Action::Emergency),
+                (WM_HOTKEY, START) => on_hotkey(Action::Start),
+                (WM_HOTKEY, STOP) => on_hotkey(Action::Stop),
                 (WM_APP, _) => {
                     for request in inbox.try_iter() {
-                        // La emergencia se registra primero: es la que no puede faltar.
-                        let emergency = register(EMERGENCY, request.emergency);
-                        let toggle = register(TOGGLE, request.toggle);
-                        let _ = request.reply.send(Registered { toggle, emergency });
+                        // El de detener se registra primero: es el que no puede faltar.
+                        let stop = register(STOP, request.stop);
+                        let start = register(START, request.start);
+                        let _ = request.reply.send(Registered { start, stop });
                     }
                 }
                 _ => {}
             }
         }
-        UnregisterHotKey(null_mut(), TOGGLE);
-        UnregisterHotKey(null_mut(), EMERGENCY);
+        UnregisterHotKey(null_mut(), START);
+        UnregisterHotKey(null_mut(), STOP);
     }
 }
 

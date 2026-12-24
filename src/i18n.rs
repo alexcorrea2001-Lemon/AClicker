@@ -13,6 +13,7 @@ pub struct Texts {
     pub finished: &'static str,
     pub start: &'static str,
     pub stop: &'static str,
+    pub to_stop: &'static str,
 
     pub click: &'static str,
     pub left: &'static str,
@@ -47,7 +48,6 @@ pub struct Texts {
     pub not_picked: &'static str,
 
     pub per_second: &'static str,
-    pub emergency: &'static str,
 
     pub settings: &'static str,
     pub back: &'static str,
@@ -57,13 +57,16 @@ pub struct Texts {
     pub dark: &'static str,
     pub language: &'static str,
     pub hotkeys: &'static str,
-    pub toggle_hotkey: &'static str,
-    pub emergency_hotkey: &'static str,
     pub change: &'static str,
     pub cancel: &'static str,
     pub press_key: &'static str,
     pub hotkey_in_use: &'static str,
     pub config_file: &'static str,
+    pub on_close: &'static str,
+    pub close_exits: &'static str,
+    pub close_to_tray: &'static str,
+    pub open: &'static str,
+    pub quit: &'static str,
     pub portable: &'static str,
 
     pub damaged: &'static str,
@@ -72,7 +75,7 @@ pub struct Texts {
 
     pub blocked: &'static str,
     pub off_screen: &'static str,
-    pub no_emergency: &'static str,
+    pub no_stop_hotkey: &'static str,
     pub bad_interval: &'static str,
     pub bad_cps: &'static str,
     pub bad_order: &'static str,
@@ -94,6 +97,7 @@ pub static ES: Texts = Texts {
     finished: "Terminado",
     start: "Iniciar",
     stop: "Detener",
+    to_stop: "para detener",
 
     click: "Clic",
     left: "Izquierdo",
@@ -128,7 +132,6 @@ pub static ES: Texts = Texts {
     not_picked: "Sin elegir",
 
     per_second: "por segundo",
-    emergency: "Parada de emergencia",
 
     settings: "Ajustes",
     back: "Volver",
@@ -138,13 +141,16 @@ pub static ES: Texts = Texts {
     dark: "Oscuro",
     language: "Idioma",
     hotkeys: "Atajos",
-    toggle_hotkey: "Iniciar y detener",
-    emergency_hotkey: "Emergencia",
     change: "Cambiar",
     cancel: "Cancelar",
     press_key: "Pulsa una tecla…",
     hotkey_in_use: "Otro programa ya usa este atajo. Elige otro.",
     config_file: "Archivo",
+    on_close: "Al cerrar",
+    close_exits: "Salir",
+    close_to_tray: "Ir a la bandeja",
+    open: "Abrir AClicker",
+    quit: "Salir",
     portable: "Guardar junto al programa",
 
     damaged: "El archivo de configuración estaba dañado. Se han puesto los valores iniciales y se ha guardado una copia (aclicker.toml.bak).",
@@ -153,7 +159,7 @@ pub static ES: Texts = Texts {
 
     blocked: "Se ha detenido: Windows no permite hacer clic ahora (pantalla bloqueada o aviso de administrador).",
     off_screen: "El punto fijo está fuera de los monitores conectados. Elige otro.",
-    no_emergency: "Otro programa ya usa el atajo de emergencia. Elige otro en Ajustes para poder iniciar.",
+    no_stop_hotkey: "Otro programa ya usa el atajo para detener. Elige otro en Ajustes para poder iniciar.",
     bad_interval: "El intervalo debe estar entre 0,001 segundos y 24 horas.",
     bad_cps: "La velocidad debe estar entre 0,01 y 1000 clics por segundo.",
     bad_order: "El mínimo no puede ser mayor que el máximo.",
@@ -175,6 +181,7 @@ pub static EN: Texts = Texts {
     finished: "Finished",
     start: "Start",
     stop: "Stop",
+    to_stop: "to stop",
 
     click: "Click",
     left: "Left",
@@ -209,7 +216,6 @@ pub static EN: Texts = Texts {
     not_picked: "Not set",
 
     per_second: "per second",
-    emergency: "Emergency stop",
 
     settings: "Settings",
     back: "Back",
@@ -219,13 +225,16 @@ pub static EN: Texts = Texts {
     dark: "Dark",
     language: "Language",
     hotkeys: "Hotkeys",
-    toggle_hotkey: "Start and stop",
-    emergency_hotkey: "Emergency",
     change: "Change",
     cancel: "Cancel",
     press_key: "Press a key…",
     hotkey_in_use: "Another program is using this hotkey. Choose a different one.",
     config_file: "File",
+    on_close: "On close",
+    close_exits: "Exit",
+    close_to_tray: "Go to the tray",
+    open: "Open AClicker",
+    quit: "Exit",
     portable: "Save next to the program",
 
     damaged: "The settings file was damaged. Default values are in use and a copy was kept (aclicker.toml.bak).",
@@ -234,7 +243,7 @@ pub static EN: Texts = Texts {
 
     blocked: "Stopped: Windows does not allow clicking right now (locked screen or administrator prompt).",
     off_screen: "The fixed point is outside the connected monitors. Pick another one.",
-    no_emergency: "Another program is using the emergency hotkey. Choose a different one in Settings to be able to start.",
+    no_stop_hotkey: "Another program is using the stop hotkey. Choose a different one in Settings to be able to start.",
     bad_interval: "The interval must be between 0.001 seconds and 24 hours.",
     bad_cps: "The speed must be between 0.01 and 1000 clicks per second.",
     bad_order: "The minimum cannot be greater than the maximum.",
@@ -260,7 +269,7 @@ pub fn texts(language: Language, system_is_spanish: bool) -> &'static Texts {
 impl Texts {
     pub fn start_error(&self, error: StartError) -> &'static str {
         match error {
-            StartError::NoEmergency => self.no_emergency,
+            StartError::NoStopHotkey => self.no_stop_hotkey,
             StartError::OffScreen => self.off_screen,
             StartError::Config(e) => self.config_error(e),
         }

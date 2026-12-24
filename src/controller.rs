@@ -4,15 +4,15 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
 use crate::clicker::engine::{Engine, Stats};
 use crate::clicker::scheduler::Plan;
-use crate::config::{Config, ConfigError, PositionMode};
+use crate::config::{Config, ConfigError, OnClose, PositionMode};
 use crate::input::hotkeys::{Action, HotkeyThread, Registered};
 use crate::input::mouse::{self, Mouse};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StartError {
     Config(ConfigError),
-    /// Sin parada de emergencia no se inicia nunca.
-    NoEmergency,
+    /// Sin un atajo para detener no se inicia nunca.
+    NoStopHotkey,
     OffScreen,
 }
 
@@ -47,8 +47,11 @@ impl Controller {
                 hotkeys: Mutex::new(Some(HotkeyThread::spawn(move |action| {
                     let Some(me) = me.upgrade() else { return };
                     match action {
-                        Action::Emergency => me.stop(),
-                        Action::Toggle => me.toggle(),
+                        Action::Stop => me.stop(),
+                        // Si ya está en marcha, no hace nada.
+                        Action::Start => {
+                            let _ = me.start();
+                        }
                     }
                 }))),
                 on_change,
@@ -76,8 +79,8 @@ impl Controller {
     fn prepare(state: &State) -> Result<(Plan, Mouse), StartError> {
         let config = &state.config;
         let plan = Plan::from_config(config).map_err(StartError::Config)?;
-        if !state.registered.emergency {
-            return Err(StartError::NoEmergency);
+        if !state.registered.stop {
+            return Err(StartError::NoStopHotkey);
         }
         let point = match config.position.mode {
             PositionMode::Cursor => None,
@@ -91,6 +94,8 @@ impl Controller {
             Mouse {
                 button: config.button,
                 point,
+                // Con el punto fijo el cursor no pasa por ahí, salvo que se haya elegido a propósito.
+                avoid_taskbar: point.is_none() && config.on_close == OnClose::Tray,
             },
         ))
     }
@@ -100,16 +105,12 @@ impl Controller {
         self.engine.stop();
     }
 
-    pub fn toggle(&self) {
-        if self.engine.stats().running {
-            self.stop();
-        } else {
-            let _ = self.start();
-        }
-    }
-
     pub fn stats(&self) -> Stats {
         self.engine.stats()
+    }
+
+    pub fn config(&self) -> Config {
+        self.state().config
     }
 
     pub fn registered(&self) -> Registered {
@@ -150,10 +151,10 @@ impl Controller {
             thread.set(None, None);
             return;
         }
-        let toggle = (keys.toggle != keys.emergency).then_some(keys.toggle);
-        let registered = thread.set(toggle, Some(keys.emergency));
+        let start = (keys.start != keys.stop).then_some(keys.start);
+        let registered = thread.set(start, Some(keys.stop));
         self.state().registered = registered;
-        if !registered.emergency {
+        if !registered.stop {
             self.stop();
         }
     }

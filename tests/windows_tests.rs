@@ -11,6 +11,7 @@ use aclicker::config::*;
 use aclicker::controller::{Controller, StartError};
 use aclicker::input::mouse::{self, Mouse};
 use aclicker::system;
+use aclicker::system::tray::{Command, Menu, Tray};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -151,19 +152,30 @@ fn own_window_is_skipped() {
     let mut at_cursor = Mouse {
         button: Button::Left,
         point: None,
+        avoid_taskbar: false,
     };
-    assert_eq!(at_cursor.click(), Outcome::OwnWindow);
+    assert_eq!(at_cursor.click(), Outcome::Skipped);
 
     // Con posición fija, además, el cursor no se mueve.
     unsafe { SetCursorPos(10, 10) };
     let mut fixed = Mouse {
         button: Button::Left,
         point: Some((300, 300)),
+        avoid_taskbar: false,
     };
-    assert_eq!(fixed.click(), Outcome::OwnWindow);
+    assert_eq!(fixed.click(), Outcome::Skipped);
     assert_eq!(mouse::cursor(), Some((10, 10)));
     pump(Duration::from_millis(100));
     assert_eq!(DOWN.load(SeqCst), down);
+}
+
+#[test]
+fn the_taskbar_is_recognized() {
+    for name in ["Shell_TrayWnd", "Shell_SecondaryTrayWnd"] {
+        assert!(mouse::is_taskbar_class(name));
+    }
+    assert!(!mouse::is_taskbar_class("Notepad"));
+    assert!(!mouse::is_taskbar_class(""));
 }
 
 #[test]
@@ -174,6 +186,7 @@ fn missing_monitor_is_reported() {
     let mut m = Mouse {
         button: Button::Left,
         point: Some(far),
+        avoid_taskbar: false,
     };
     assert_eq!(m.click(), Outcome::Failed(Failure::OffScreen));
 
@@ -195,12 +208,18 @@ fn hotkeys_start_and_stop() {
     assert!(wait_for(|| !controller.stats().running), "F8 detiene");
     press(VK_F6);
     assert!(wait_for(|| controller.stats().running), "F6 inicia");
+    let before = controller.stats().elapsed;
     press(VK_F6);
-    assert!(wait_for(|| !controller.stats().running), "F6 detiene");
+    sleep(Duration::from_millis(150));
+    let stats = controller.stats();
+    assert!(stats.running, "F6 no detiene");
+    assert!(stats.elapsed > before, "F6 no vuelve a empezar");
+    press(VK_F8);
+    assert!(wait_for(|| !controller.stats().running));
 }
 
 #[test]
-fn emergency_never_starts() {
+fn the_stop_key_never_starts() {
     let _alone = alone();
     let controller = Controller::new(slow(), || {});
     for _ in 0..3 {
@@ -212,21 +231,21 @@ fn emergency_never_starts() {
 }
 
 #[test]
-fn emergency_taken_by_another_program_blocks_start() {
+fn a_stop_key_taken_by_another_program_blocks_start() {
     let _alone = alone();
     let taken = unsafe { RegisterHotKey(null_mut(), 77, 0, VK_F9 as u32) };
     assert_ne!(taken, 0);
     let mut c = slow();
-    c.hotkeys.emergency = "F9".parse().unwrap();
+    c.hotkeys.stop = "F9".parse().unwrap();
     let controller = Controller::new(c, || {});
-    assert!(!controller.registered().emergency);
-    assert!(controller.registered().toggle);
-    assert_eq!(controller.start(), Err(StartError::NoEmergency));
+    assert!(!controller.registered().stop);
+    assert!(controller.registered().start);
+    assert_eq!(controller.start(), Err(StartError::NoStopHotkey));
 
     // Al elegir otra tecla, ya se puede iniciar.
-    c.hotkeys.emergency = "F10".parse().unwrap();
+    c.hotkeys.stop = "F10".parse().unwrap();
     controller.set_config(c);
-    assert!(controller.registered().emergency);
+    assert!(controller.registered().stop);
     assert_eq!(controller.last_error(), None);
     assert_eq!(controller.start(), Ok(()));
     controller.stop();
@@ -241,7 +260,7 @@ fn choosing_a_hotkey_pauses_them() {
     press(VK_F6);
     sleep(Duration::from_millis(100));
     assert!(!controller.stats().running);
-    assert_eq!(controller.start(), Err(StartError::NoEmergency));
+    assert_eq!(controller.start(), Err(StartError::NoStopHotkey));
     controller.capture_hotkeys(false);
     assert_eq!(controller.start(), Ok(()));
 }
@@ -254,7 +273,7 @@ fn a_running_engine_stops_when_hotkeys_are_paused() {
     controller.capture_hotkeys(true);
     assert!(
         !controller.stats().running,
-        "nunca en marcha sin emergencia"
+        "nunca en marcha sin poder detenerlo"
     );
 }
 
@@ -265,4 +284,25 @@ fn only_one_copy_runs() {
     assert!(system::single_instance().is_none());
     drop(first);
     assert!(system::single_instance().is_some());
+}
+
+#[test]
+fn the_tray_icon_comes_and_goes_without_blocking() {
+    let menu = || Menu {
+        tip: "AClicker: prueba ".repeat(20),
+        items: [Command::Open, Command::Start, Command::Stop, Command::Quit]
+            .map(|c| (c, format!("{c:?}"), true)),
+    };
+    for _ in 0..3 {
+        let tray = Tray::new(menu, |_| {});
+        assert_ne!(tray.id(), 0);
+        assert_ne!(unsafe { IsWindow(tray.id() as HWND) }, 0);
+        let (id, t) = (tray.id(), Instant::now());
+        drop(tray);
+        assert!(
+            t.elapsed() < Duration::from_millis(400),
+            "ha esperado de más"
+        );
+        assert_eq!(unsafe { IsWindow(id as HWND) }, 0);
+    }
 }

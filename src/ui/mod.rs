@@ -10,15 +10,17 @@ mod theme;
 mod widgets;
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering::SeqCst};
 use std::time::{Duration, Instant};
 
 use egui_software_backend::{SoftwareBackend, SoftwareBackendAppConfiguration};
 
 use crate::clicker::engine::End;
-use crate::config::{Config, Loaded, Store, Theme};
+use crate::config::{Config, Hotkey, Loaded, OnClose, Store, Theme};
 use crate::controller::Controller;
 use crate::i18n::{self, Texts};
 use crate::system;
+use crate::system::tray::{self, Command, Menu, Tray};
 
 const SIZE: egui::Vec2 = egui::vec2(660.0, 412.0);
 const MARGIN: f32 = 24.0;
@@ -70,14 +72,24 @@ struct App {
     run: run_panel::RunPanel,
     form: click_form::ClickForm,
     settings: settings_panel::SettingsPanel,
+    tray: Option<Tray>,
+    /// Icono al que avisar de los cambios de estado; 0 si no lo hay.
+    tray_id: Arc<AtomicIsize>,
+    /// Se ha elegido Salir en la bandeja.
+    quitting: Arc<AtomicBool>,
 }
 
 impl App {
     fn new(ctx: &egui::Context, config: Config, store: Store, damaged: bool) -> Self {
         theme::apply(ctx);
         let repaint = ctx.clone();
+        let tray_id = Arc::new(AtomicIsize::new(0));
+        let icon = tray_id.clone();
         Self {
-            controller: Controller::new(config, move || repaint.request_repaint()),
+            controller: Controller::new(config, move || {
+                repaint.request_repaint();
+                tray::refresh(&icon);
+            }),
             store,
             config,
             unsaved_since: None,
@@ -89,7 +101,45 @@ impl App {
             run: run_panel::RunPanel::new(system::animations_enabled()),
             form: Default::default(),
             settings: Default::default(),
+            tray: None,
+            tray_id,
+            quitting: Arc::default(),
         }
+    }
+
+    /// Pone o quita el icono de la bandeja según los ajustes.
+    fn apply_tray(&mut self) {
+        let wanted = self.config.on_close == OnClose::Tray;
+        if wanted == self.tray.is_some() {
+            return;
+        }
+        self.tray_id.store(0, SeqCst);
+        if !wanted {
+            self.tray = None;
+            return;
+        }
+        let (state, actions) = (self.controller.clone(), self.controller.clone());
+        let (spanish, quitting) = (self.system_is_spanish, self.quitting.clone());
+        let tray = Tray::new(
+            move || tray_menu(&state, spanish),
+            move |command| match command {
+                Command::Open => system::show_window(),
+                Command::Start => {
+                    // Si algo lo impide, la ventana explica qué es.
+                    if actions.start().is_err() {
+                        system::show_window();
+                    }
+                }
+                Command::Stop => actions.stop(),
+                Command::Quit => {
+                    actions.stop();
+                    quitting.store(true, SeqCst);
+                    system::close_window();
+                }
+            },
+        );
+        self.tray_id.store(tray.id(), SeqCst);
+        self.tray = Some(tray);
     }
 
     fn texts(&self) -> &'static Texts {
@@ -179,6 +229,7 @@ impl egui_software_backend::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut SoftwareBackend) {
         let ctx = ui.ctx().clone();
         self.apply_theme(&ctx);
+        self.apply_tray();
         let t = self.texts();
         let before = self.config;
 
@@ -196,6 +247,7 @@ impl egui_software_backend::App for App {
 
         if self.config != before {
             self.controller.set_config(self.config);
+            tray::refresh(&self.tray_id);
             self.unsaved_since = Some(Instant::now());
         }
         if let Some(since) = self.unsaved_since {
@@ -209,10 +261,53 @@ impl egui_software_backend::App for App {
         }
     }
 
+    fn on_close(&mut self) -> bool {
+        let stay = self.config.on_close == OnClose::Tray
+            && !self.quitting.load(SeqCst)
+            && self.tray.as_ref().is_some_and(Tray::visible);
+        if stay {
+            // Con la ventana oculta no se dibuja, así que nada guardaría lo pendiente.
+            self.settings.leave(&self.controller);
+            if self.unsaved_since.is_some() {
+                self.save();
+            }
+            system::hide_window();
+        }
+        !stay
+    }
+
     fn on_exit(&mut self, _: &egui::Context) {
         self.controller.stop();
+        self.tray_id.store(0, SeqCst);
+        self.tray = None;
         if self.unsaved_since.is_some() {
             self.save();
         }
+    }
+}
+
+fn tray_menu(controller: &Controller, system_is_spanish: bool) -> Menu {
+    let config = controller.config();
+    let t = i18n::texts(config.language, system_is_spanish);
+    let running = controller.stats().running;
+    let state = if running { t.running } else { t.stopped };
+    // El tabulador pone el atajo a la derecha, como en los demás menús de Windows.
+    let with_key = |text: &str, key: Hotkey| format!("{text}\t{key}");
+    Menu {
+        tip: format!("AClicker: {}", state.to_lowercase()),
+        items: [
+            (Command::Open, t.open.into(), true),
+            (
+                Command::Start,
+                with_key(t.start, config.hotkeys.start),
+                !running,
+            ),
+            (
+                Command::Stop,
+                with_key(t.stop, config.hotkeys.stop),
+                running,
+            ),
+            (Command::Quit, t.quit.into(), true),
+        ],
     }
 }

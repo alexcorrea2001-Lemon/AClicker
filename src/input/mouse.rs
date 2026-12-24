@@ -8,8 +8,8 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEINPUT, SendInput,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetCursorPos, GetSystemMetrics, GetWindowThreadProcessId, SM_SWAPBUTTON, SetCursorPos,
-    WindowFromPoint,
+    GA_ROOT, GetAncestor, GetClassNameW, GetCursorPos, GetSystemMetrics, GetWindowThreadProcessId,
+    SM_SWAPBUTTON, SetCursorPos, WindowFromPoint,
 };
 
 use crate::clicker::engine::{Failure, Outcome, Target};
@@ -19,6 +19,9 @@ pub struct Mouse {
     pub button: Button,
     /// Punto fijo, o `None` para hacer clic donde esté el cursor.
     pub point: Option<(i32, i32)>,
+    /// No hacer clic en la barra de tareas. Al usar el menú de la bandeja el cursor está ahí, y los
+    /// clics impedirían volver a abrirlo para detener.
+    pub avoid_taskbar: bool,
 }
 
 impl Target for Mouse {
@@ -31,8 +34,8 @@ impl Target for Mouse {
         if self.point.is_some() && !on_screen(place) {
             return Outcome::Failed(Failure::OffScreen);
         }
-        if is_own_window(place) {
-            return Outcome::OwnWindow;
+        if is_own_window(place) || (self.avoid_taskbar && is_taskbar(place)) {
+            return Outcome::Skipped;
         }
         if place != current && !move_to(place) {
             return Outcome::Failed(Failure::Blocked);
@@ -66,6 +69,27 @@ fn is_own_window((x, y): (i32, i32)) -> bool {
         }
         process == GetCurrentProcessId()
     }
+}
+
+fn is_taskbar((x, y): (i32, i32)) -> bool {
+    let mut name = [0u16; 64];
+    // SAFETY: `name` admite la longitud indicada; con una ventana nula se devuelve 0.
+    let length = unsafe {
+        let window = GetAncestor(WindowFromPoint(POINT { x, y }), GA_ROOT);
+        GetClassNameW(window, name.as_mut_ptr(), name.len() as i32)
+    };
+    is_taskbar_class(&String::from_utf16_lossy(&name[..length.max(0) as usize]))
+}
+
+/// Barra principal, las de otros monitores y el panel de iconos ocultos de Windows 10 y 11.
+pub fn is_taskbar_class(name: &str) -> bool {
+    matches!(
+        name,
+        "Shell_TrayWnd"
+            | "Shell_SecondaryTrayWnd"
+            | "NotifyIconOverflowWindow"
+            | "TopLevelWindowForOverflowXamlIsland"
+    )
 }
 
 fn move_to(place: (i32, i32)) -> bool {

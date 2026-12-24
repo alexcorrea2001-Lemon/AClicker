@@ -21,8 +21,8 @@ pub enum Failure {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
     Clicked,
-    /// El cursor estaba sobre AClicker: el clic se omite.
-    OwnWindow,
+    /// El cursor estaba donde no se debe hacer clic: sobre AClicker o en la barra de tareas.
+    Skipped,
     Failed(Failure),
 }
 
@@ -172,7 +172,7 @@ fn work(
                 let outcome = target.click();
                 match outcome {
                     Outcome::Clicked => run.stats.clicks += 1,
-                    Outcome::OwnWindow => run.stats.skipped += 1,
+                    Outcome::Skipped => run.stats.skipped += 1,
                     Outcome::Failed(failure) => break End::Failed(failure),
                 }
                 drop(run);

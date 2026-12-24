@@ -7,7 +7,7 @@ fn main() {
     std::panic::set_hook(Box::new(|info| system::show_error(&info.to_string())));
 
     let Some(_only_copy) = system::single_instance() else {
-        system::show_existing_window();
+        system::show_window();
         return;
     };
     let exe_dir = std::env::current_exe()

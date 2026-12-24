@@ -132,7 +132,7 @@ fn failure_ends_the_run() {
 fn clicks_on_the_own_window_are_not_counted() {
     let engine = Engine::new(|| {});
     let fake = Fake {
-        after: Some((0, Outcome::OwnWindow)),
+        after: Some((0, Outcome::Skipped)),
         ..Default::default()
     };
     engine.start(every(ms(1), Limit::None), Box::new(fake));

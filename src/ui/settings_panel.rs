@@ -2,7 +2,7 @@
 
 use super::theme::{palette, strong};
 use super::widgets::{detail, row, segmented, switch, warning};
-use crate::config::{Config, Hotkey, HotkeyError, Key, Language, Store, Theme};
+use crate::config::{Config, Hotkey, HotkeyError, Key, Language, OnClose, Store, Theme};
 use crate::controller::Controller;
 use crate::i18n::Texts;
 use crate::input::hotkeys::Action;
@@ -48,6 +48,14 @@ impl SettingsPanel {
         ui.add_space(GAP);
         row(ui, t.hotkeys, |ui| self.hotkeys(ui, t, controller, config));
         ui.add_space(GAP);
+        row(ui, t.on_close, |ui| {
+            let options = [
+                (OnClose::Exit, t.close_exits),
+                (OnClose::Tray, t.close_to_tray),
+            ];
+            segmented(ui, "cerrar", &mut config.on_close, &options);
+        });
+        ui.add_space(GAP);
         row(ui, t.config_file, |ui| {
             let mut portable = store.portable();
             detail(ui, |ui| {
@@ -73,13 +81,8 @@ impl SettingsPanel {
     fn hotkeys(&mut self, ui: &mut egui::Ui, t: &Texts, controller: &Controller, config: &Config) {
         let (keys, works) = (config.hotkeys, controller.registered());
         for (action, name, hotkey, works) in [
-            (Action::Toggle, t.toggle_hotkey, keys.toggle, works.toggle),
-            (
-                Action::Emergency,
-                t.emergency_hotkey,
-                keys.emergency,
-                works.emergency,
-            ),
+            (Action::Start, t.start, keys.start, works.start),
+            (Action::Stop, t.stop, keys.stop, works.stop),
         ] {
             let capturing = self.capturing == Some(action);
             detail(ui, |ui| {
@@ -160,10 +163,10 @@ impl SettingsPanel {
             Ok(hotkey) => {
                 let mut hotkeys = config.hotkeys;
                 match action {
-                    Action::Toggle => hotkeys.toggle = hotkey,
-                    Action::Emergency => hotkeys.emergency = hotkey,
+                    Action::Start => hotkeys.start = hotkey,
+                    Action::Stop => hotkeys.stop = hotkey,
                 }
-                if hotkeys.toggle == hotkeys.emergency {
+                if hotkeys.start == hotkeys.stop {
                     self.error = Some(t.same_hotkey);
                     return;
                 }

@@ -24,8 +24,8 @@ pub struct RunPanel {
 
 /// Lo que impide iniciar, si hay algo.
 pub fn start_problem(controller: &Controller, config: &Config) -> Option<StartError> {
-    if !controller.registered().emergency {
-        Some(StartError::NoEmergency)
+    if !controller.registered().stop {
+        Some(StartError::NoStopHotkey)
     } else if let Err(e) = config.validate() {
         Some(StartError::Config(e))
     } else {
@@ -57,7 +57,12 @@ impl RunPanel {
         let center = Pos2::new(rect.center().x, rect.top() + 26.0 + dial::SIZE / 2.0);
 
         let registered = controller.registered();
-        let toggle = registered.toggle.then(|| config.hotkeys.toggle.to_string());
+        let (key, works) = if stats.running {
+            (config.hotkeys.stop, registered.stop)
+        } else {
+            (config.hotkeys.start, registered.start)
+        };
+        let key = works.then(|| key.to_string());
         let countdown = picking.map(|s| s.to_string());
         // Un punto fuera de la pantalla puede volver a ser válido al conectar el monitor.
         let ready = matches!(
@@ -70,7 +75,7 @@ impl RunPanel {
                 (None, true) => t.stop,
                 (None, false) => t.start,
             },
-            key: toggle.as_deref().filter(|_| picking.is_none()),
+            key: key.as_deref().filter(|_| picking.is_none()),
             running: stats.running,
             enabled: picking.is_none() && (stats.running || ready),
             turn: if stats.running && self.animate {
@@ -113,19 +118,15 @@ impl RunPanel {
         }
         line(291.0, time, theme::regular(14.0), ON_NAVY_MUTED);
 
-        if registered.emergency {
+        // En marcha, la tecla para detener ya está en el botón.
+        if registered.stop && !stats.running {
             let y = rect.bottom() - 30.0;
-            let key = config.hotkeys.emergency.to_string();
+            let key = config.hotkeys.stop.to_string();
             // Se mide la tecla fuera de la vista para centrar el conjunto.
             let hidden = painter.with_clip_rect(Rect::NOTHING);
             let key_width = keycap(&hidden, Pos2::ZERO, &key, ICE, ICE).width();
-            let lay = |text: &str| {
-                painter.layout_no_wrap(text.to_owned(), theme::regular(13.0), ON_NAVY_MUTED)
-            };
-            let mut galley = lay(t.emergency);
-            if key_width + 8.0 + galley.size().x > rect.width() - 16.0 {
-                galley = lay(t.emergency_hotkey);
-            }
+            let text = t.to_stop.to_owned();
+            let galley = painter.layout_no_wrap(text, theme::regular(13.0), ON_NAVY_MUTED);
             let left = center.x - (key_width + 8.0 + galley.size().x) / 2.0;
             let cap = keycap(painter, Pos2::new(left, y), &key, ICE, ON_NAVY_MUTED);
             let text_at = Pos2::new(cap.right() + 8.0, y - galley.size().y / 2.0);

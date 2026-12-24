@@ -741,8 +741,11 @@ impl<EguiApp: App, EguiAppFactory: FnMut(Context) -> EguiApp>
             }
 
             WindowEvent::CloseRequested => {
-                self.egui_app.on_exit(&self.egui_context);
-                elwt.exit();
+                // AClicker: la aplicación puede ocultarse en vez de cerrarse.
+                if self.egui_app.on_close() {
+                    self.egui_app.on_exit(&self.egui_context);
+                    elwt.exit();
+                }
             }
             _ => {
                 let response = self
@@ -817,6 +820,11 @@ pub trait App {
     fn ui(&mut self, ui: &mut egui::Ui, software_backend: &mut SoftwareBackend);
 
     fn on_exit(&mut self, _ctx: &Context) {}
+
+    /// Called when the window is asked to close. Return false to keep the app running.
+    fn on_close(&mut self) -> bool {
+        true
+    }
 }
 
 /// Used to initialize the software render backend app, renderer, and winit configuration.

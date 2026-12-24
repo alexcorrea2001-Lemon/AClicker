@@ -22,8 +22,9 @@ fn defaults_match_the_design() {
     assert_eq!(c.speed.interval_ms, 100);
     assert_eq!(c.repeat.mode, RepeatMode::Infinite);
     assert_eq!(c.position.mode, PositionMode::Cursor);
-    assert_eq!(c.hotkeys.toggle, hotkey("F6"));
-    assert_eq!(c.hotkeys.emergency, hotkey("F8"));
+    assert_eq!(c.hotkeys.start, hotkey("F6"));
+    assert_eq!(c.hotkeys.stop, hotkey("F8"));
+    assert_eq!(c.on_close, OnClose::Exit);
     assert_eq!(c.theme, Theme::System);
     assert_eq!(c.language, Language::System);
     assert_eq!(c.validate(), Ok(()));
@@ -51,11 +52,12 @@ fn every_field_survives_a_round_trip() {
             point: Some((-1200, 45)),
         },
         hotkeys: Hotkeys {
-            toggle: hotkey("Ctrl+Alt+K"),
-            emergency: hotkey("Shift+F9"),
+            start: hotkey("Ctrl+Alt+K"),
+            stop: hotkey("Shift+F9"),
         },
         theme: Theme::Dark,
         language: Language::En,
+        on_close: OnClose::Tray,
     };
     load(dir.path(), dir.path()).store.save(&c).unwrap();
     let again = load(dir.path(), dir.path());
@@ -129,7 +131,7 @@ fn values_of_modes_not_in_use_do_not_block() {
 #[test]
 fn same_hotkeys_are_rejected() {
     let mut c = Config::default();
-    c.hotkeys.toggle = c.hotkeys.emergency;
+    c.hotkeys.start = c.hotkeys.stop;
     assert_eq!(c.validate(), Err(ConfigError::SameHotkey));
 }
 
@@ -254,8 +256,8 @@ fn out_of_range_values_count_as_damaged() {
         "[speed]\ninterval_ms = 0",
         "[speed]\ninterval_ms = -5",
         "[speed]\ncps = nan",
-        "[hotkeys]\ntoggle = \"F8\"",
-        "[hotkeys]\nemergency = \"hola\"",
+        "[hotkeys]\nstart = \"F8\"",
+        "[hotkeys]\nstop = \"hola\"",
         "button = \"cuarto\"",
         // Un modo que no está en uso también debe quedar en un valor que se pueda mostrar.
         "[repeat]\ncount = 0",
@@ -282,4 +284,15 @@ fn missing_fields_use_defaults() {
     assert_eq!(loaded.config.button, Button::Right);
     assert_eq!(loaded.config.speed.interval_ms, 40);
     assert_eq!(loaded.config.speed.max_ms, Config::default().speed.max_ms);
+}
+
+#[test]
+fn hotkeys_saved_by_the_first_version_are_kept() {
+    let dir = tempfile::tempdir().unwrap();
+    let text = "[hotkeys]\ntoggle = \"F2\"\nemergency = \"Ctrl+Alt+P\"";
+    fs::write(dir.path().join("aclicker.toml"), text).unwrap();
+    let loaded = load(dir.path(), dir.path());
+    assert!(!loaded.damaged);
+    assert_eq!(loaded.config.hotkeys.start, hotkey("F2"));
+    assert_eq!(loaded.config.hotkeys.stop, hotkey("Ctrl+Alt+P"));
 }

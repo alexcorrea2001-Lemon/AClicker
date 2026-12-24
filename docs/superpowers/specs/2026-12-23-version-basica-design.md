@@ -149,3 +149,10 @@ El cálculo de tiempos y la configuración tendrán pruebas automáticas. Las co
 - **Intervalos en segundos** [tuya]: se muestran y se escriben en segundos, con decimales. El mínimo sigue siendo 1 ms (0,001 segundos).
 - **Sin archivos junto al programa** [tuya]: la configuración se guarda en la carpeta del usuario. Guardarla junto al .exe pasa a ser una opción de Ajustes, desactivada al principio. Sustituye a lo indicado en «Configuración».
 - **Icono y logotipo** [tuya].
+
+## 10. Versión 0.2.0 (24 de diciembre de 2026)
+
+- **Atajos** [tuya]: F6 solo inicia y F8 solo detiene. Desaparece la «parada de emergencia» como función aparte: detener ya es inmediato. Sin un atajo para detener no se puede iniciar.
+- **Bandeja** [tuya]: opcional, en Ajustes, «Al cerrar». Al principio, cerrar sale del todo.
+- **Barra de tareas** [propuesta]: con la bandeja activada y la posición en el cursor, no se hace clic sobre ella.
+- **Inicio con Windows** [tuya]: descartado.

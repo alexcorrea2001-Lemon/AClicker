@@ -6,7 +6,7 @@
 - [Repetición](#repetición)
 - [Posición](#posición)
 - [Atajos de teclado](#atajos-de-teclado)
-- [Parada de emergencia](#parada-de-emergencia)
+- [Bandeja del sistema](#bandeja-del-sistema)
 - [Estadísticas](#estadísticas)
 - [Configuración portable](#configuración-portable)
 - [Actualizaciones](#actualizaciones)
@@ -17,10 +17,11 @@
 1. Guarda `AClicker.exe` en la carpeta que quieras o en una memoria USB. No hay que instalar nada.
 2. Ábrelo. Windows puede mostrar un aviso porque el programa no tiene un certificado de pago. Comprueba que lo
    has descargado de este repositorio y, si quieres continuar, pulsa **Más información** y **Ejecutar de todas formas**.
-3. Coloca el cursor donde quieras hacer clic y pulsa **F6**. Vuelve a pulsar **F6** para detenerlo. También puedes
+3. Coloca el cursor donde quieras hacer clic y pulsa **F6**. Pulsa **F8** para detenerlo. También puedes
    usar el botón redondo: pulsa **Iniciar** y lleva el cursor al sitio.
 
-AClicker nunca empieza a hacer clic al abrirse. Al cerrar la ventana se detiene y sale del todo.
+AClicker nunca empieza a hacer clic al abrirse. Al cerrar la ventana se detiene y sale del todo, salvo que
+elijas que vaya a la [bandeja](#bandeja-del-sistema).
 
 ## Tipo de clic
 
@@ -50,7 +51,7 @@ Al terminar se detiene solo y las cifras quedan en pantalla hasta el siguiente i
 
 - **En el cursor:** hace clic donde lo tengas en cada momento.
 - **Punto fijo:** pulsa **Elegir**, coloca el cursor en el punto y espera 3 segundos. En cada clic, AClicker lleva el
-  cursor a ese punto. Para recuperar el control del ratón, usa F6 o F8.
+  cursor a ese punto. Para recuperar el control del ratón, usa F8.
 
 AClicker nunca hace clic sobre su propia ventana. Esos clics se omiten y no cuentan.
 
@@ -58,16 +59,28 @@ AClicker nunca hace clic sobre su propia ventana. Esos clics se omiten y no cuen
 
 | Atajo | Función |
 |---|---|
-| **F6** | Inicia y detiene |
-| **F8** | Parada de emergencia |
+| **F6** | Inicia |
+| **F8** | Detiene al momento |
 
 Funcionan aunque estés en otro programa. Para cambiarlos, abre **Ajustes**, pulsa **Cambiar** y luego la combinación
 nueva. Se admiten F1 a F24, y letras o números junto con Ctrl o Alt. Windows se reserva F12 y Alt+F4.
 
-## Parada de emergencia
+Pulsar F6 con los clics en marcha no hace nada, y F8 nunca los inicia. Si otro programa ya usa el atajo para detener,
+AClicker no deja iniciar hasta que elijas otro.
 
-**F8** detiene los clics al momento y nunca los inicia. Si otro programa ya usa ese atajo, AClicker no deja iniciar
-hasta que elijas otro.
+## Bandeja del sistema
+
+En **Ajustes**, **Al cerrar** decide qué pasa al cerrar la ventana:
+
+- **Salir:** se detiene y se cierra del todo. Es lo habitual.
+- **Ir a la bandeja:** la ventana desaparece, pero AClicker sigue abierto y aparece un icono junto al reloj. Si estaba
+  haciendo clics, continúa. Windows puede guardar el icono en la flecha de iconos ocultos; arrástralo a la barra para
+  tenerlo a la vista.
+
+Pulsa el icono para volver a ver la ventana. Con el botón derecho se abre un menú para iniciar, detener y salir.
+
+Con esta opción y la posición **En el cursor**, AClicker no hace clic sobre la barra de tareas, para que siempre puedas
+llegar al menú.
 
 ## Estadísticas
 

@@ -234,15 +234,18 @@ impl<'de> Deserialize<'de> for Hotkey {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Hotkeys {
-    pub toggle: Hotkey,
-    pub emergency: Hotkey,
+    // La 0.1 los guardaba con otros nombres.
+    #[serde(alias = "toggle")]
+    pub start: Hotkey,
+    #[serde(alias = "emergency")]
+    pub stop: Hotkey,
 }
 
 impl Default for Hotkeys {
     fn default() -> Self {
         Self {
-            toggle: Hotkey::function(6),
-            emergency: Hotkey::function(8),
+            start: Hotkey::function(6),
+            stop: Hotkey::function(8),
         }
     }
 }
@@ -265,6 +268,15 @@ pub enum Language {
     En,
 }
 
+/// Qué hace el botón de cerrar la ventana.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum OnClose {
+    #[default]
+    Exit,
+    Tray,
+}
+
 // En TOML, los valores sueltos deben ir antes que las tablas.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -272,6 +284,7 @@ pub struct Config {
     pub button: Button,
     pub theme: Theme,
     pub language: Language,
+    pub on_close: OnClose,
     pub speed: Speed,
     pub repeat: Repeat,
     pub position: Position,
@@ -347,7 +360,7 @@ impl Config {
     }
     fn check_hotkeys(&self) -> Result<(), ConfigError> {
         ensure(
-            self.hotkeys.toggle != self.hotkeys.emergency,
+            self.hotkeys.start != self.hotkeys.stop,
             ConfigError::SameHotkey,
         )
     }

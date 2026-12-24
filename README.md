@@ -15,7 +15,8 @@ Autoclicker ligero y portable para Windows 10 y 11. Un solo archivo, sin instala
 - Velocidad por intervalo, por clics por segundo (hasta 1000) o aleatoria entre dos valores.
 - Repetición sin límite, durante un tiempo o por cantidad exacta de clics.
 - Clic donde esté el cursor o en un punto fijo.
-- Atajos globales y parada de emergencia, configurables.
+- Atajos globales configurables: uno para iniciar y otro para detener al momento.
+- Puede quedarse en la bandeja del sistema, junto al reloj.
 - Español e inglés, con tema claro y oscuro.
 - No deja archivos junto al programa. Si lo quieres llevar en un USB, puede guardar ahí tus preferencias.
 
@@ -42,7 +43,7 @@ de que no reconoce el programa, porque no tiene un certificado de pago; en las
 
 1. Abre `AClicker.exe`. No hay que instalar nada.
 2. Elige el tipo de clic, la velocidad y cuántas veces repetir.
-3. Pulsa **F6** para iniciar y otra vez para detener. **F8** es la parada de emergencia.
+3. Pulsa **F6** para iniciar y **F8** para detener.
 
 Más detalles en el [manual](docs/MANUAL.md) y en las [preguntas frecuentes](docs/FAQ.md).
 
@@ -53,7 +54,7 @@ Más detalles en el [manual](docs/MANUAL.md) y en las [preguntas frecuentes](doc
 - [Cambios](CHANGELOG.md)
 - [Requisitos del proyecto](PROJECT.md) y [diseño de la versión básica](docs/superpowers/specs/2026-12-23-version-basica-design.md)
 
-Pendiente para próximas versiones: bandeja del sistema, inicio con Windows y aviso de actualizaciones.
+Pendiente para próximas versiones: aviso de actualizaciones.
 
 ## Licencia
 

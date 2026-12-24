@@ -94,4 +94,23 @@ $p = Abrir "language = `"en`"`ntheme = `"light`"`n[speed]`nmode = `"cps`"`n[repe
 Capturar $p "main-english"
 Cerrar $p
 
+# Bandeja: al cerrar, la ventana se oculta; una segunda copia la vuelve a mostrar.
+$p = Abrir "language = `"es`"`non_close = `"tray`"`n"
+Start-Sleep 1
+$p.CloseMainWindow() | Out-Null
+Start-Sleep 2
+$p.Refresh()
+if ($p.HasExited) {
+    Write-Host "::warning::Este Windows no admite iconos en la bandeja: AClicker se ha cerrado, como debe"
+} else {
+    if ($p.MainWindowHandle -ne 0) { throw "La ventana sigue a la vista después de cerrarla" }
+    $otra = Start-Process "$carpeta/AClicker.exe" -PassThru
+    if (-not $otra.WaitForExit(5000)) { throw "La segunda copia no se ha cerrado" }
+    Start-Sleep 1
+    $p.Refresh()
+    if ($p.MainWindowHandle -eq 0) { throw "La ventana no ha vuelto de la bandeja" }
+    $p.Kill()
+    Write-Host "Bandeja: se oculta y vuelve correctamente"
+}
+
 if ($cpu -ge 1 -or $privada -ge 50 -or $tamano -ge 10) { throw "Se ha superado un límite del diseño" }
