@@ -7,7 +7,8 @@ Ideas y tareas para próximas versiones.
 - Probar AClicker en Windows 10.
 - Cambiar las capturas del modo bolsillo, en marcha y del tema claro por unas hechas en Windows. Las actuales son de Wine.
 
-## Por decidir
+## Firma del .exe
 
-- Firmar el .exe para reducir los avisos de Windows. La opción gratuita es
-  [SignPath Foundation](https://signpath.org/), que exige una solicitud del dueño del proyecto.
+- Enviar la solicitud a [SignPath Foundation](https://signpath.org/apply). La envía el dueño del proyecto.
+- Si la aprueban: añadir la firma a `release.yml` y actualizar la [política de firma](CODE_SIGNING_POLICY.md).
+- Si la rechazan: quitar la mención del README y de la política.

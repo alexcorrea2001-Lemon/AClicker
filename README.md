@@ -45,6 +45,14 @@ Descarga `AClicker.exe` desde [Releases](https://github.com/alexcorrea2001-Lemon
 de que no reconoce el programa, porque no tiene un certificado de pago; en las
 [preguntas frecuentes](docs/FAQ.md) se explica cómo comprobar la descarga.
 
+### Code signing policy
+
+AClicker está solicitando entrar en el programa gratuito de firma de [SignPath Foundation](https://signpath.org). De momento las
+descargas **no están firmadas**. Consulta la [política de firma](docs/CODE_SIGNING_POLICY.md) y la
+[política de privacidad](docs/PRIVACY.md).
+
+*AClicker is applying to the SignPath Foundation programme for code signing. Current downloads are not signed yet.*
+
 ## Uso
 
 1. Abre `AClicker.exe`. No hay que instalar nada.
