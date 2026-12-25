@@ -11,7 +11,13 @@ Get-FileHash AClicker.exe
 
 El resultado debe coincidir con el del archivo `AClicker.exe.sha256` publicado junto a él.
 
-**¿Mi antivirus lo marca?** Puede pasar con cualquier programa que controla el ratón. El código está a la vista y puedes
+Si coincide, puedes abrirlo con **Más información** y **Ejecutar de todas formas**. Este aviso, «Windows protegió su PC»,
+no dice que haya un virus: solo que el programa es nuevo y poca gente lo ha descargado.
+
+**¿Mi antivirus dice que es una amenaza?** Es otro aviso distinto, y trae el nombre de la amenaza. Puede pasar por error
+con programas que controlan el ratón. No lo abras sin comprobar antes que lo descargaste de aquí y que el SHA-256 coincide.
+Después abre una [incidencia](https://github.com/alexcorrea2001-Lemon/AClicker/issues) con el nombre de la amenaza y la
+versión de AClicker, para poder pedir a Microsoft que lo revise. El código está a la vista y puedes
 [compilarlo tú](COMPILATION.md).
 
 **¿Se conecta a Internet o envía datos?** Solo para buscar versiones nuevas, cuando pulsas el botón o si activas la

@@ -7,7 +7,7 @@ Autoclicker ligero y portable para Windows 10 y 11. Un solo archivo, sin instala
 > **Versión preliminar.** Funciona, pero todavía se ha probado en pocos equipos. Si algo falla, abre una
 > [incidencia](https://github.com/alexcorrea2001-Lemon/AClicker/issues).
 
-![Ventana principal de AClicker](assets/screenshots/principal-claro.png)
+![Ventana principal de AClicker](assets/screenshots/principal.png)
 
 ## Características
 
@@ -25,9 +25,13 @@ Autoclicker ligero y portable para Windows 10 y 11. Un solo archivo, sin instala
 <details>
 <summary>Más capturas</summary>
 
-| En marcha, con tema oscuro | Ajustes | Modo bolsillo |
-|---|---|---|
-| ![En marcha](assets/screenshots/principal-oscuro.png) | ![Ajustes](assets/screenshots/ajustes.png) | ![Modo bolsillo](assets/screenshots/bolsillo.png) |
+| Ajustes | En marcha |
+|---|---|
+| ![Ajustes](assets/screenshots/ajustes.png) | ![En marcha](assets/screenshots/principal-oscuro.png) |
+
+| Tema claro | Modo bolsillo |
+|---|---|
+| ![Tema claro](assets/screenshots/principal-claro.png) | ![Modo bolsillo](assets/screenshots/bolsillo.png) |
 
 </details>
 
